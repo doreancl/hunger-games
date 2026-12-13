@@ -1,14 +1,12 @@
-import { MatchStudioPage } from './new/match-studio-page';
-import { HOME_FAQ } from '@/lib/home-faq';
+import type { Metadata } from 'next';
+import { LocalizedHome } from '@/app/_home/localized-home';
+import { homeLanguageAlternates } from '@/lib/i18n/seo';
 
-const faqStructuredData = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: HOME_FAQ.map(({ question, answer }) => ({
-    '@type': 'Question',
-    name: question,
-    acceptedAnswer: { '@type': 'Answer', text: answer }
-  }))
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/',
+    languages: homeLanguageAlternates()
+  }
 };
 
 type HomeProps = {
@@ -20,13 +18,5 @@ type HomeProps = {
 export default async function Home({ searchParams }: HomeProps) {
   const { prefill = null } = await searchParams;
 
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqStructuredData) }}
-      />
-      <MatchStudioPage prefillMatchId={prefill} />
-    </>
-  );
+  return <LocalizedHome locale="es" prefillMatchId={prefill} />;
 }
