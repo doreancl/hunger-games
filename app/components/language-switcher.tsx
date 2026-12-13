@@ -1,5 +1,6 @@
 'use client';
 
+import { LanguageFlag } from '@/app/components/language-flags';
 import { HREFLANG, LOCALES, LOCALE_LABEL, localeHomePath } from '@/lib/i18n/config';
 import { useLocale, useMessages, writeLocaleCookie } from '@/lib/i18n/client';
 import { captureProductEvent } from '@/lib/product-analytics';
@@ -34,10 +35,11 @@ export function LanguageSwitcher() {
             }
           }}
           className={cn(
-            'rounded-full px-2 py-1 no-underline outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+            'inline-flex items-center gap-1.5 rounded-full px-2 py-1 no-underline outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
             option === locale && 'border border-primary/30 bg-primary/10 text-primary'
           )}
         >
+          <LanguageFlag locale={option} className="shrink-0 rounded-[2px] ring-1 ring-border" />
           {LOCALE_LABEL[option]}
         </a>
       ))}
