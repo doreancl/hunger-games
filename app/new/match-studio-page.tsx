@@ -44,15 +44,13 @@ import {
   feedFromSnapshot,
   formatBytes,
   normalizeCatalogWithObservability,
-  phaseLabel,
   getRuntimeMatch,
   getRuntimeSettings,
   relationDelta,
-  relationTone,
+  relationToneKey,
   requestJson,
   sessionSizeTone,
   sessionToneBadgeVariant,
-  statusLabel,
   waitMs,
   type PlaybackSpeed,
   type TransitionOverlayState
@@ -344,20 +342,17 @@ export function MatchStudioPage({
     : playbackSpeed === 'pause'
       ? 'paused'
       : 'active';
-  const matchRunLabel = matchRunState === 'finished'
-    ? 'Simulacion finalizada'
-    : matchRunState === 'paused'
-      ? 'Simulacion pausada'
-      : 'Simulacion activa';
+  const matchRunLabel = t.labels.runState[matchRunState];
   const matchRunSpeedLabel = matchRunState === 'finished'
-    ? 'Final'
+    ? t.labels.speedFinal
     : matchRunState === 'paused'
-      ? 'Pausa'
+      ? t.labels.speedPaused
       : playbackSpeed;
-  const currentPhaseLabel = matchRunState === 'finished' ? 'Finalizada' : phaseLabel(currentPhase);
+  const currentPhaseLabel =
+    matchRunState === 'finished' ? t.labels.phaseFinished : t.labels.phase[currentPhase];
   const currentPhaseDetail = matchRunState === 'finished'
-    ? 'La simulacion termino. No quedan acciones disponibles.'
-    : 'La arena avanza turno a turno.';
+    ? t.labels.phaseDetailFinished
+    : t.labels.phaseDetailRunning;
 
   const feed = runtime?.feed ?? EMPTY_FEED;
   const currentSessionSizeBytes = runtime ? estimateLocalRuntimeSnapshotBytes(runtime) : 0;
@@ -630,9 +625,9 @@ export function MatchStudioPage({
         const nextMatches = localMatches.filter((match) => match.id !== runtimeMatchId);
         persistLocalMatches(nextMatches);
       }
-      setInfoMessage('Guardado local desactivado para la sesion actual.');
+      setInfoMessage(t.notices.autosaveOff);
     } else {
-      setInfoMessage('Guardado local activado.');
+      setInfoMessage(t.notices.autosaveOn);
       if (runtime) {
         const saveRuntimeResult = saveLocalRuntimeToStorage(window.localStorage, runtime);
         if (!saveRuntimeResult.ok) {
@@ -648,7 +643,7 @@ export function MatchStudioPage({
   function generateSeed() {
     const generatedSeed = createBrowserUuid();
     if (!generatedSeed) {
-      setInfoMessage('No fue posible generar seed automatica en este navegador.');
+      setInfoMessage(t.notices.seedUnavailable);
       return;
     }
 
@@ -743,14 +738,14 @@ export function MatchStudioPage({
   async function onStartMatch() {
     if (!setupCanStart) {
       if (isCatalogEmpty) {
-        setInfoMessage('No hay personajes disponibles en el catalogo.');
+        setInfoMessage(t.notices.emptyCatalog);
         return;
       }
       if (hasEmptySelectionState) {
-        setInfoMessage('Selecciona una franquicia y al menos una pelicula para generar roster.');
+        setInfoMessage(t.notices.pickFranchiseForRandom);
         return;
       }
-      setInfoMessage('Config invalida. Revisa el roster antes de iniciar.');
+      setInfoMessage(t.notices.invalidConfig);
       return;
     }
 
@@ -860,7 +855,7 @@ export function MatchStudioPage({
         });
       });
       router.replace(`/sessions/${matchId}`, { scroll: false });
-      setInfoMessage(`Simulacion iniciada (${shortId(matchId)}).`);
+      setInfoMessage(t.notices.started(shortId(matchId)));
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'No fue posible iniciar la simulacion.';
       setInfoMessage(errorMessage);
@@ -873,7 +868,7 @@ export function MatchStudioPage({
   const onOpenMatch = useCallback(async (matchId: string) => {
     const match = localMatches.find((item) => item.id === matchId);
     if (!match) {
-      setInfoMessage('No se encontro la partida seleccionada.');
+      setInfoMessage(t.notices.matchNotFound);
       return;
     }
 
@@ -916,7 +911,7 @@ export function MatchStudioPage({
         }
       }
       router.replace(`/sessions/${match.id}`, { scroll: false });
-      setInfoMessage(`Partida recuperada localmente (${shortId(match.id)}).`);
+      setInfoMessage(t.notices.recovered(shortId(match.id)));
     } catch {
       const runtimeLoadMatchId = runtimeLoad.runtime
         ? getRuntimeMatch(runtimeLoad.runtime.snapshot_envelope.snapshot).id
@@ -938,18 +933,16 @@ export function MatchStudioPage({
           runtimeLoadPhase === 'running' ? Date.now() + FIRST_AUTOPLAY_DELAY_MS : null
         );
         router.replace(`/sessions/${match.id}`, { scroll: false });
-        setInfoMessage(`Partida recuperada localmente (${shortId(match.id)}).`);
+        setInfoMessage(t.notices.recovered(shortId(match.id)));
       } else {
         setRuntime(null);
         clearLocalRuntimeFromStorage(window.localStorage);
-        setInfoMessage(
-          `Setup cargado (${shortId(match.id)}). Simulacion en vivo no disponible para ese id.`
-        );
+        setInfoMessage(t.notices.setupLoadedNoLive(shortId(match.id)));
       }
     } finally {
       setIsBusy(false);
     }
-  }, [applySetupFromMatch, autosaveEnabled, localMatches, router]);
+  }, [applySetupFromMatch, autosaveEnabled, localMatches, router, t]);
 
   useEffect(() => {
     setHasAutoResumed(false);
@@ -966,7 +959,7 @@ export function MatchStudioPage({
 
     if (runtimeMatchId === sessionMatchId) {
       if (!infoMessage && runtime?.snapshot_envelope.snapshot.match.turn_number === 0 && runtime.feed.length === 0) {
-        setInfoMessage(`Simulacion iniciada (${shortId(sessionMatchId)}).`);
+        setInfoMessage(t.notices.started(shortId(sessionMatchId)));
       }
       setHasAutoResumed(true);
       return;
@@ -974,7 +967,7 @@ export function MatchStudioPage({
 
     const targetMatch = localMatches.find((match) => match.id === sessionMatchId);
     if (!targetMatch) {
-      setInfoMessage(`No se encontro la partida ${shortId(sessionMatchId)} para reanudar.`);
+      setInfoMessage(t.notices.resumeNotFound(shortId(sessionMatchId)));
       setHasAutoResumed(true);
       return;
     }
@@ -983,6 +976,7 @@ export function MatchStudioPage({
       setHasAutoResumed(true);
     });
   }, [
+    t,
     hasAutoResumed,
     hasHydrated,
     hasLoadedLocalState,
@@ -1003,7 +997,7 @@ export function MatchStudioPage({
 
     const sourceMatch = localMatches.find((match) => match.id === prefillMatchId);
     if (!sourceMatch) {
-      setInfoMessage(`No se encontro la partida ${shortId(prefillMatchId)} para duplicar setup.`);
+      setInfoMessage(t.notices.prefillNotFound(shortId(prefillMatchId)));
       setHasAutoPrefilled(true);
       return;
     }
@@ -1012,9 +1006,10 @@ export function MatchStudioPage({
     setRuntime(null);
     setPlaybackSpeed(DEFAULT_SIMULATION_SPEED);
     clearLocalRuntimeFromStorage(window.localStorage);
-    setInfoMessage(`Setup duplicado desde ${shortId(sourceMatch.id)}.`);
+    setInfoMessage(t.notices.prefillDone(shortId(sourceMatch.id)));
     setHasAutoPrefilled(true);
   }, [
+    t,
     applySetupFromMatch,
     hasAutoPrefilled,
     hasHydrated,
@@ -1102,8 +1097,8 @@ export function MatchStudioPage({
         });
         setInfoMessage(
           winnerCharacterId
-            ? `Partida finalizada. Ganador: ${displayCharacterName(winnerCharacterId)}.`
-            : 'Partida finalizada.'
+            ? t.notices.finishedWinner(displayCharacterName(winnerCharacterId))
+            : t.notices.finished
         );
       }
     } catch (error) {
@@ -1123,6 +1118,7 @@ export function MatchStudioPage({
       setIsBusy(false);
     }
   }, [
+    t,
     applySetupFromMatch,
     autosaveEnabled,
     characterById,
@@ -1159,33 +1155,38 @@ export function MatchStudioPage({
 
   async function onShareSnapshot() {
     if (!runtime) {
-      setInfoMessage('Inicia una simulacion para compartir el estado.');
+      setInfoMessage(t.notices.shareNeedsMatch);
       return;
     }
     const { match } = runtime.snapshot_envelope.snapshot;
 
-    const shareText = `Hunger Games ${shortId(match.id)} | turno ${match.turn_number} | fase ${match.cycle_phase} | vivos ${countAlive(runtimeParticipants)}`;
+    const shareText = t.notices.shareText(
+      shortId(match.id),
+      match.turn_number,
+      t.labels.phase[match.cycle_phase],
+      countAlive(runtimeParticipants)
+    );
 
     try {
       if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
-        setInfoMessage('Clipboard no disponible en este navegador.');
+        setInfoMessage(t.notices.clipboardUnavailable);
         return;
       }
 
       await navigator.clipboard.writeText(shareText);
-      setInfoMessage('Resumen de simulacion copiado para compartir.');
+      setInfoMessage(t.notices.shareCopied);
     } catch {
-      setInfoMessage('No fue posible copiar el resumen al portapapeles.');
+      setInfoMessage(t.notices.shareFailed);
     }
   }
 
   function onSaveSnapshot() {
     if (!runtime) {
-      setInfoMessage('No hay simulacion activa para guardar.');
+      setInfoMessage(t.notices.saveNoMatch);
       return;
     }
     if (!autosaveEnabled) {
-      setInfoMessage('Guardado local desactivado. Activalo para guardar esta partida.');
+      setInfoMessage(t.notices.saveAutosaveOff);
       return;
     }
     const { match, settings } = runtime.snapshot_envelope.snapshot;
@@ -1211,7 +1212,7 @@ export function MatchStudioPage({
       setInfoMessage(saveRuntimeResult.error);
       return;
     }
-    setInfoMessage(`Progreso guardado (${shortId(summary.id)}).`);
+    setInfoMessage(t.notices.saved(shortId(summary.id)));
   }
 
   function onReturnToNewSetup(): void {
@@ -1637,11 +1638,11 @@ export function MatchStudioPage({
                 </p>
 
               {runtimeMatch?.phase === 'running' ? (
-                <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap" aria-label="Controles de reproduccion">
+                <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap" aria-label={t.notices.playbackControls}>
                   <button
                     type="button"
-                    aria-label="Pausar simulacion"
-                    title="Pausar simulacion"
+                    aria-label={t.notices.pause}
+                    title={t.notices.pause}
                     className={cn(
                       speedButtonClassName,
                       playbackSpeed === 'pause' && activeSpeedButtonClassName
@@ -1652,8 +1653,8 @@ export function MatchStudioPage({
                   </button>
                   <button
                     type="button"
-                    aria-label="Reproducir a 1x"
-                    title="Reproducir a 1x"
+                    aria-label={t.notices.playAt('1x')}
+                    title={t.notices.playAt('1x')}
                     className={cn(
                       speedButtonClassName,
                       playbackSpeed === '1x' && activeSpeedButtonClassName
@@ -1667,8 +1668,8 @@ export function MatchStudioPage({
                   </button>
                   <button
                     type="button"
-                    aria-label="Reproducir a 2x"
-                    title="Reproducir a 2x"
+                    aria-label={t.notices.playAt('2x')}
+                    title={t.notices.playAt('2x')}
                     className={cn(
                       speedButtonClassName,
                       playbackSpeed === '2x' && activeSpeedButtonClassName
@@ -1684,8 +1685,8 @@ export function MatchStudioPage({
                   </button>
                   <button
                     type="button"
-                    aria-label="Reproducir a 4x"
-                    title="Reproducir a 4x"
+                    aria-label={t.notices.playAt('4x')}
+                    title={t.notices.playAt('4x')}
                     className={cn(
                       speedButtonClassName,
                       playbackSpeed === '4x' && activeSpeedButtonClassName
@@ -1731,7 +1732,7 @@ export function MatchStudioPage({
                     <option value="all">{t.runtime.all}</option>
                     {(Object.keys(EVENT_TYPE_LABEL) as EventType[]).map((eventType) => (
                       <option key={eventType} value={eventType}>
-                        {EVENT_TYPE_LABEL[eventType]}
+                        {t.labels.eventType[eventType]}
                       </option>
                     ))}
                   </select>
@@ -1761,7 +1762,7 @@ export function MatchStudioPage({
                       >
                         <div className="flex items-start justify-between gap-3">
                           <p className="m-0 text-[0.82rem] text-muted-foreground">
-                            {t.runtime.turn} {event.turn_number} · {phaseLabel(event.phase)}
+                            {t.runtime.turn} {event.turn_number} · {t.labels.phase[event.phase]}
                           </p>
                           <span
                             className={cn(
@@ -1769,7 +1770,7 @@ export function MatchStudioPage({
                               typeStyle.label
                             )}
                           >
-                            {EVENT_TYPE_LABEL[event.type]}
+                            {t.labels.eventType[event.type]}
                           </span>
                         </div>
                         <p className="mb-1 mt-2 font-bold">
@@ -1829,7 +1830,7 @@ export function MatchStudioPage({
                               {participant.display_name}
                             </span>
                             <span className={cn('text-right font-semibold', statusClassName)}>
-                              {statusLabel(participant.status)} · {participant.current_health}
+                              {t.labels.participantStatus[participant.status]} · {participant.current_health}
                             </span>
                           </li>
                         );
@@ -1851,7 +1852,7 @@ export function MatchStudioPage({
                           <div
                             className={relation.score >= 0 ? 'text-[#1a6f57]' : 'text-[#9d2e20]'}
                           >
-                            {relationTone(relation.score)}
+                            {t.labels.relation[relationToneKey(relation.score)]}
                           </div>
                         </li>
                       ))

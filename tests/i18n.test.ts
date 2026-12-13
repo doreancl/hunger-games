@@ -10,7 +10,7 @@ import {
   localeFromPathname,
   localeHomePath
 } from '@/lib/i18n/config';
-import { MESSAGES, getMessages, type Messages } from '@/lib/i18n/messages';
+import { MESSAGES, getMessages } from '@/lib/i18n/messages';
 import {
   HOME_FAQ_BY_LOCALE,
   buildFaqStructuredData,
@@ -18,6 +18,8 @@ import {
   homeLanguageAlternates
 } from '@/lib/i18n/seo';
 import sitemap from '@/app/sitemap';
+import { relationToneKey } from '@/app/new/match-studio-logic';
+import { dateLabel } from '@/lib/match-ux';
 import { middleware } from '@/middleware';
 
 const CHROME_UA =
@@ -69,22 +71,42 @@ describe('locale config', () => {
 });
 
 describe('messages', () => {
-  it('has the same keys in every locale and every formatter returns text', () => {
-    const keysOf = (messages: Messages) =>
-      Object.entries(messages).flatMap(([group, entries]) =>
-        Object.keys(entries).map((key) => `${group}.${key}`)
-      );
-    for (const locale of LOCALES) {
-      const messages = getMessages(locale);
-      expect(keysOf(messages)).toEqual(keysOf(MESSAGES.es));
-      for (const entries of Object.values(messages)) {
-        for (const value of Object.values(entries)) {
-          const text = typeof value === 'function' ? (value as (...args: unknown[]) => string)(3, 10) : value;
-          expect(typeof text).toBe('string');
-          expect(text.length).toBeGreaterThan(0);
-        }
-      }
+  type Leaf = { path: string; value: unknown };
+  function leaves(node: unknown, path = ''): Leaf[] {
+    if (node && typeof node === 'object') {
+      return Object.entries(node).flatMap(([key, value]) => leaves(value, path ? `${path}.${key}` : key));
     }
+    return [{ path, value: node }];
+  }
+
+  it('has the same keys in every locale and every formatter returns text', () => {
+    const esPaths = leaves(MESSAGES.es).map((leaf) => leaf.path);
+    for (const locale of LOCALES) {
+      const entries = leaves(getMessages(locale));
+      expect(entries.map((leaf) => leaf.path)).toEqual(esPaths);
+      for (const { value } of entries) {
+        const text =
+          typeof value === 'function' ? (value as (...args: unknown[]) => string)(3, 10) : value;
+        expect(typeof text).toBe('string');
+        expect((text as string).length).toBeGreaterThan(0);
+      }
+      expect(getMessages(locale).history.seed(null)).toMatch(/Seed: /);
+    }
+  });
+
+  it('maps relation scores to translatable keys', () => {
+    expect([4, 1, 0, -1, -4].map(relationToneKey)).toEqual([
+      'strongAlliance',
+      'stable',
+      'neutral',
+      'friction',
+      'criticalRivalry'
+    ]);
+  });
+
+  it('formats history dates in the requested locale', () => {
+    expect(dateLabel('2026-12-13T12:00:00Z', 'en-US')).toMatch(/Dec/);
+    expect(dateLabel('2026-12-13T12:00:00Z')).toMatch(/dic/);
   });
 });
 
