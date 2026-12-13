@@ -1,3 +1,5 @@
+import { SITE_LANGUAGE_PROPERTY, currentSiteLanguage } from '@/lib/i18n/analytics-locale';
+
 type PostHog = typeof import('posthog-js').default;
 
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -24,7 +26,15 @@ export function loadPostHog(): Promise<PostHog | null> {
         maskAllInputs: true,
         maskTextSelector: '[data-private]'
       },
-      defaults: '2026-01-30'
+      defaults: '2026-01-30',
+      // Tag every event (pageviews and autocapture included) with the site language in use.
+      // Resolved at send time so language switches are reflected immediately.
+      before_send: (event) => {
+        if (event) {
+          event.properties = { ...event.properties, [SITE_LANGUAGE_PROPERTY]: currentSiteLanguage() };
+        }
+        return event;
+      }
     });
 
     return posthog;

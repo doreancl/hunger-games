@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { currentSiteLanguage, resolveSiteLanguage } from '@/lib/i18n/analytics-locale';
 import { NextRequest } from 'next/server';
 import {
   LOCALES,
@@ -182,5 +183,24 @@ describe('language middleware', () => {
     const response = middleware(request({ 'user-agent': CHROME_UA }));
     expect(response.headers.get('location')).toBeNull();
     expect(response.cookies.get(LOCALE_COOKIE)).toBeUndefined();
+  });
+});
+
+describe('site language analytics property', () => {
+  it('resolves the language from the URL, then the cookie, then Spanish', () => {
+    expect(resolveSiteLanguage('/en', '')).toBe('en');
+    expect(resolveSiteLanguage('/pt', 'hg_locale=en')).toBe('pt');
+    expect(resolveSiteLanguage('/', 'hg_locale=en')).toBe('es');
+    expect(resolveSiteLanguage('/sessions/abc', 'other=1; hg_locale=pt')).toBe('pt');
+    expect(resolveSiteLanguage('/sessions', 'hg_locale=fr')).toBe('es');
+    expect(resolveSiteLanguage('/sessions', '')).toBe('es');
+  });
+
+  it('reads the current page in the browser and defaults on the server', () => {
+    expect(currentSiteLanguage()).toBe('es');
+    vi.stubGlobal('window', { location: { pathname: '/sessions' } });
+    vi.stubGlobal('document', { cookie: 'hg_locale=en' });
+    expect(currentSiteLanguage()).toBe('en');
+    vi.unstubAllGlobals();
   });
 });
