@@ -276,3 +276,24 @@ test('HP-08 advances through POST /api/matches/:id/turns/advance', async ({ page
     }
   }
 });
+
+test('HP-09 repeated "Anadir" clicks keep one blank row and Enter adds the next tribute', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+
+  const nameInputs = page.getByRole('textbox', { name: /^Editar nombre/ });
+  const addButton = page.getByRole('button', { name: 'Anadir' });
+
+  await addButton.click();
+  await addButton.click();
+  await addButton.click();
+  await expect(nameInputs).toHaveCount(1);
+  await expect(page.getByPlaceholder('Nombre del tributo')).toBeFocused();
+
+  await page.keyboard.type('Katniss');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Peeta');
+  await addButton.click();
+  await expect(nameInputs).toHaveCount(3);
+  await expect(page.getByPlaceholder('Nombre del tributo')).toBeFocused();
+});

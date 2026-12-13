@@ -673,6 +673,12 @@ export function MatchStudioPage({
       return;
     }
 
+    // A pending blank row already exists: keep it (the preview re-focuses it) instead of
+    // silently swapping it for a new blank row, which looked like the button did nothing.
+    if (newRosterCharacterId && (rosterNameOverrides[newRosterCharacterId] ?? '').trim() === '') {
+      return;
+    }
+
     const generatedId = createBrowserUuid() ?? `${Date.now()}`;
     const characterId = `custom-${generatedId.slice(0, 8)}`;
     setRosterNameOverrides((current) => ({

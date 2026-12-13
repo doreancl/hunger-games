@@ -121,7 +121,17 @@ export function RosterPreview(props: RosterPreviewProps) {
               : `Editar nombre ${rosterCharacterName(args.characterId)}`
           }
           maxLength={40}
+          placeholder={args.characterId === newRosterCharacterId ? 'Nombre del tributo' : undefined}
           value={rosterCharacterName(args.characterId)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || args.characterId !== newRosterCharacterId) {
+              return;
+            }
+            event.preventDefault();
+            if (rosterCharacterName(args.characterId).trim() !== '') {
+              addRosterCharacter();
+            }
+          }}
           onChange={(event) => updateRosterCharacterName(args.characterId, event.target.value)}
           onBlur={() => {
             if (args.characterId !== newRosterCharacterId) {
@@ -165,7 +175,12 @@ export function RosterPreview(props: RosterPreviewProps) {
             type="button"
             variant="outline"
             size="sm"
-            onClick={addRosterCharacter}
+            // Keep focus on a pending blank row so its blur handler doesn't remove it mid-click.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              addRosterCharacter();
+              newCharacterInputRef.current?.focus();
+            }}
             disabled={!canAddRosterCharacter}
           >
             <Plus data-icon="inline-start" aria-hidden="true" />
