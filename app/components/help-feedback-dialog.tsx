@@ -4,6 +4,7 @@ import { Frown, HelpCircle, Meh, Smile, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useMessages } from '@/lib/i18n/client';
 import { cn } from '@/lib/utils';
 
 type FeedbackRating = 'sad' | 'neutral' | 'happy';
@@ -18,15 +19,16 @@ type HelpFeedbackDialogProps = {
 
 const ratingOptions: Array<{
   value: FeedbackRating;
-  label: string;
+  labelKey: 'ratingSad' | 'ratingNeutral' | 'ratingHappy';
   Icon: typeof Frown;
 }> = [
-  { value: 'sad', label: 'Malo', Icon: Frown },
-  { value: 'neutral', label: 'Normal', Icon: Meh },
-  { value: 'happy', label: 'Bueno', Icon: Smile }
+  { value: 'sad', labelKey: 'ratingSad', Icon: Frown },
+  { value: 'neutral', labelKey: 'ratingNeutral', Icon: Meh },
+  { value: 'happy', labelKey: 'ratingHappy', Icon: Smile }
 ];
 
 export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogProps) {
+  const t = useMessages();
   const titleId = useId();
   const descriptionId = useId();
   const [message, setMessage] = useState('');
@@ -90,7 +92,7 @@ export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogPro
 
       if (!response.ok) {
         setStatus('error');
-        setError('No se pudo enviar el feedback.');
+        setError(t.help.sendError);
         return;
       }
 
@@ -104,7 +106,7 @@ export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogPro
       }, 900);
     } catch {
       setStatus('error');
-      setError('No se pudo enviar el feedback.');
+      setError(t.help.sendError);
     }
   }
 
@@ -135,10 +137,10 @@ export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogPro
           </div>
           <div className="min-w-0">
             <h2 id={titleId} className="text-base font-semibold">
-              Help
+              {t.help.title}
             </h2>
             <p id={descriptionId} className="mt-1 text-sm text-muted-foreground">
-              Cuéntanos qué funcionó o qué mejorarías de la experiencia.
+              {t.help.description}
             </p>
           </div>
           <Button
@@ -147,15 +149,15 @@ export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogPro
             size="icon-sm"
             className="ml-auto"
             onClick={close}
-            aria-label="Cerrar help"
+            aria-label={t.help.close}
           >
             <X className="size-4" aria-hidden="true" />
           </Button>
         </div>
 
         <div className="mt-5 grid gap-4">
-          <div className="flex items-center justify-center gap-3" aria-label="Evaluacion">
-            {ratingOptions.map(({ value, label, Icon }) => (
+          <div className="flex items-center justify-center gap-3" aria-label={t.help.rating}>
+            {ratingOptions.map(({ value, labelKey, Icon }) => (
               <button
                 key={value}
                 type="button"
@@ -164,7 +166,7 @@ export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogPro
                   'grid size-12 place-items-center rounded-lg border text-muted-foreground transition-all hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   rating === value && 'border-primary bg-primary/10 text-primary'
                 )}
-                aria-label={label}
+                aria-label={t.help[labelKey]}
                 aria-pressed={rating === value}
               >
                 <Icon className="size-6" aria-hidden="true" />
@@ -175,7 +177,7 @@ export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogPro
           <textarea
             value={message}
             onChange={(event) => setMessage(event.target.value)}
-            placeholder="Escribe tu feedback..."
+            placeholder={t.help.placeholder}
             className={cn(
               'min-h-32 w-full resize-none rounded-md border bg-background p-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring',
               trimmedMessageLength > 0 &&
@@ -191,20 +193,20 @@ export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogPro
               trimmedMessageLength > 0 && trimmedMessageLength < 10 && 'font-medium text-red-400'
             )}
           >
-            Mínimo 10 caracteres · {trimmedMessageLength}/1000
+            {t.help.minChars(trimmedMessageLength)}
           </p>
 
           <label className="grid gap-1.5 text-sm font-medium">
-            Correo (opcional)
+            {t.help.email}
             <span className="text-xs font-normal text-muted-foreground">
-              Por si quieres ser contactado
+              {t.help.emailHint}
             </span>
             <Input
               data-analytics-control="feedback_email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="tu@correo.com"
+              placeholder={t.help.emailPlaceholder}
               maxLength={254}
               aria-invalid={hasInvalidEmail}
               className={cn(
@@ -214,20 +216,20 @@ export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogPro
             />
           </label>
           {hasInvalidEmail ? (
-            <p className="text-xs font-medium text-red-400">Ingresa un correo válido.</p>
+            <p className="text-xs font-medium text-red-400">{t.help.emailInvalid}</p>
           ) : null}
 
           {status === 'error' ? (
             <p className="text-center text-sm font-medium text-destructive">{error}</p>
           ) : null}
           {status === 'sent' ? (
-            <p className="text-center text-sm font-medium text-primary">Feedback enviado.</p>
+            <p className="text-center text-sm font-medium text-primary">{t.help.sent}</p>
           ) : null}
         </div>
 
         <div className="mt-5 flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={close}>
-            Cancelar
+            {t.help.cancel}
           </Button>
           <Button
             type="button"
@@ -238,7 +240,7 @@ export function HelpFeedbackDialog({ open, onOpenChange }: HelpFeedbackDialogPro
               hasInvalidEmail
             }
           >
-            {status === 'sending' ? 'Enviando...' : 'Enviar'}
+            {status === 'sending' ? t.help.sending : t.help.send}
           </Button>
         </div>
       </section>

@@ -44,15 +44,13 @@ import {
   feedFromSnapshot,
   formatBytes,
   normalizeCatalogWithObservability,
-  phaseLabel,
   getRuntimeMatch,
   getRuntimeSettings,
   relationDelta,
-  relationTone,
+  relationToneKey,
   requestJson,
   sessionSizeTone,
   sessionToneBadgeVariant,
-  statusLabel,
   waitMs,
   type PlaybackSpeed,
   type TransitionOverlayState
@@ -69,7 +67,9 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { captureProductEvent } from '@/lib/product-analytics';
-import { HOME_FAQ } from '@/lib/home-faq';
+import { useLocale, useMessages } from '@/lib/i18n/client';
+import { localeHomePath } from '@/lib/i18n/config';
+import { HOME_FAQ_BY_LOCALE } from '@/lib/i18n/seo';
 import type {
   AdvanceTurnResponse,
   MatchSnapshot,
@@ -189,6 +189,9 @@ export function MatchStudioPage({
   prefillMatchId = null
 }: MatchStudioPageProps) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useMessages();
+  const homeFaq = HOME_FAQ_BY_LOCALE[locale];
   const [catalogResult, setCatalogResult] = useState(() =>
     normalizeCatalogWithObservability(DEFAULT_FRANCHISE_CATALOG_SOURCE, 'default_catalog_bootstrap')
   );
@@ -339,20 +342,17 @@ export function MatchStudioPage({
     : playbackSpeed === 'pause'
       ? 'paused'
       : 'active';
-  const matchRunLabel = matchRunState === 'finished'
-    ? 'Simulacion finalizada'
-    : matchRunState === 'paused'
-      ? 'Simulacion pausada'
-      : 'Simulacion activa';
+  const matchRunLabel = t.labels.runState[matchRunState];
   const matchRunSpeedLabel = matchRunState === 'finished'
-    ? 'Final'
+    ? t.labels.speedFinal
     : matchRunState === 'paused'
-      ? 'Pausa'
+      ? t.labels.speedPaused
       : playbackSpeed;
-  const currentPhaseLabel = matchRunState === 'finished' ? 'Finalizada' : phaseLabel(currentPhase);
+  const currentPhaseLabel =
+    matchRunState === 'finished' ? t.labels.phaseFinished : t.labels.phase[currentPhase];
   const currentPhaseDetail = matchRunState === 'finished'
-    ? 'La simulacion termino. No quedan acciones disponibles.'
-    : 'La arena avanza turno a turno.';
+    ? t.labels.phaseDetailFinished
+    : t.labels.phaseDetailRunning;
 
   const feed = runtime?.feed ?? EMPTY_FEED;
   const currentSessionSizeBytes = runtime ? estimateLocalRuntimeSnapshotBytes(runtime) : 0;
@@ -625,9 +625,9 @@ export function MatchStudioPage({
         const nextMatches = localMatches.filter((match) => match.id !== runtimeMatchId);
         persistLocalMatches(nextMatches);
       }
-      setInfoMessage('Guardado local desactivado para la sesion actual.');
+      setInfoMessage(t.notices.autosaveOff);
     } else {
-      setInfoMessage('Guardado local activado.');
+      setInfoMessage(t.notices.autosaveOn);
       if (runtime) {
         const saveRuntimeResult = saveLocalRuntimeToStorage(window.localStorage, runtime);
         if (!saveRuntimeResult.ok) {
@@ -643,7 +643,7 @@ export function MatchStudioPage({
   function generateSeed() {
     const generatedSeed = createBrowserUuid();
     if (!generatedSeed) {
-      setInfoMessage('No fue posible generar seed automatica en este navegador.');
+      setInfoMessage(t.notices.seedUnavailable);
       return;
     }
 
@@ -738,14 +738,14 @@ export function MatchStudioPage({
   async function onStartMatch() {
     if (!setupCanStart) {
       if (isCatalogEmpty) {
-        setInfoMessage('No hay personajes disponibles en el catalogo.');
+        setInfoMessage(t.notices.emptyCatalog);
         return;
       }
       if (hasEmptySelectionState) {
-        setInfoMessage('Selecciona una franquicia y al menos una pelicula para generar roster.');
+        setInfoMessage(t.notices.pickFranchiseForRandom);
         return;
       }
-      setInfoMessage('Config invalida. Revisa el roster antes de iniciar.');
+      setInfoMessage(t.notices.invalidConfig);
       return;
     }
 
@@ -855,7 +855,7 @@ export function MatchStudioPage({
         });
       });
       router.replace(`/sessions/${matchId}`, { scroll: false });
-      setInfoMessage(`Simulacion iniciada (${shortId(matchId)}).`);
+      setInfoMessage(t.notices.started(shortId(matchId)));
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'No fue posible iniciar la simulacion.';
       setInfoMessage(errorMessage);
@@ -868,7 +868,7 @@ export function MatchStudioPage({
   const onOpenMatch = useCallback(async (matchId: string) => {
     const match = localMatches.find((item) => item.id === matchId);
     if (!match) {
-      setInfoMessage('No se encontro la partida seleccionada.');
+      setInfoMessage(t.notices.matchNotFound);
       return;
     }
 
@@ -911,7 +911,7 @@ export function MatchStudioPage({
         }
       }
       router.replace(`/sessions/${match.id}`, { scroll: false });
-      setInfoMessage(`Partida recuperada localmente (${shortId(match.id)}).`);
+      setInfoMessage(t.notices.recovered(shortId(match.id)));
     } catch {
       const runtimeLoadMatchId = runtimeLoad.runtime
         ? getRuntimeMatch(runtimeLoad.runtime.snapshot_envelope.snapshot).id
@@ -933,18 +933,16 @@ export function MatchStudioPage({
           runtimeLoadPhase === 'running' ? Date.now() + FIRST_AUTOPLAY_DELAY_MS : null
         );
         router.replace(`/sessions/${match.id}`, { scroll: false });
-        setInfoMessage(`Partida recuperada localmente (${shortId(match.id)}).`);
+        setInfoMessage(t.notices.recovered(shortId(match.id)));
       } else {
         setRuntime(null);
         clearLocalRuntimeFromStorage(window.localStorage);
-        setInfoMessage(
-          `Setup cargado (${shortId(match.id)}). Simulacion en vivo no disponible para ese id.`
-        );
+        setInfoMessage(t.notices.setupLoadedNoLive(shortId(match.id)));
       }
     } finally {
       setIsBusy(false);
     }
-  }, [applySetupFromMatch, autosaveEnabled, localMatches, router]);
+  }, [applySetupFromMatch, autosaveEnabled, localMatches, router, t]);
 
   useEffect(() => {
     setHasAutoResumed(false);
@@ -961,7 +959,7 @@ export function MatchStudioPage({
 
     if (runtimeMatchId === sessionMatchId) {
       if (!infoMessage && runtime?.snapshot_envelope.snapshot.match.turn_number === 0 && runtime.feed.length === 0) {
-        setInfoMessage(`Simulacion iniciada (${shortId(sessionMatchId)}).`);
+        setInfoMessage(t.notices.started(shortId(sessionMatchId)));
       }
       setHasAutoResumed(true);
       return;
@@ -969,7 +967,7 @@ export function MatchStudioPage({
 
     const targetMatch = localMatches.find((match) => match.id === sessionMatchId);
     if (!targetMatch) {
-      setInfoMessage(`No se encontro la partida ${shortId(sessionMatchId)} para reanudar.`);
+      setInfoMessage(t.notices.resumeNotFound(shortId(sessionMatchId)));
       setHasAutoResumed(true);
       return;
     }
@@ -978,6 +976,7 @@ export function MatchStudioPage({
       setHasAutoResumed(true);
     });
   }, [
+    t,
     hasAutoResumed,
     hasHydrated,
     hasLoadedLocalState,
@@ -998,7 +997,7 @@ export function MatchStudioPage({
 
     const sourceMatch = localMatches.find((match) => match.id === prefillMatchId);
     if (!sourceMatch) {
-      setInfoMessage(`No se encontro la partida ${shortId(prefillMatchId)} para duplicar setup.`);
+      setInfoMessage(t.notices.prefillNotFound(shortId(prefillMatchId)));
       setHasAutoPrefilled(true);
       return;
     }
@@ -1007,9 +1006,10 @@ export function MatchStudioPage({
     setRuntime(null);
     setPlaybackSpeed(DEFAULT_SIMULATION_SPEED);
     clearLocalRuntimeFromStorage(window.localStorage);
-    setInfoMessage(`Setup duplicado desde ${shortId(sourceMatch.id)}.`);
+    setInfoMessage(t.notices.prefillDone(shortId(sourceMatch.id)));
     setHasAutoPrefilled(true);
   }, [
+    t,
     applySetupFromMatch,
     hasAutoPrefilled,
     hasHydrated,
@@ -1097,8 +1097,8 @@ export function MatchStudioPage({
         });
         setInfoMessage(
           winnerCharacterId
-            ? `Partida finalizada. Ganador: ${displayCharacterName(winnerCharacterId)}.`
-            : 'Partida finalizada.'
+            ? t.notices.finishedWinner(displayCharacterName(winnerCharacterId))
+            : t.notices.finished
         );
       }
     } catch (error) {
@@ -1118,6 +1118,7 @@ export function MatchStudioPage({
       setIsBusy(false);
     }
   }, [
+    t,
     applySetupFromMatch,
     autosaveEnabled,
     characterById,
@@ -1154,33 +1155,38 @@ export function MatchStudioPage({
 
   async function onShareSnapshot() {
     if (!runtime) {
-      setInfoMessage('Inicia una simulacion para compartir el estado.');
+      setInfoMessage(t.notices.shareNeedsMatch);
       return;
     }
     const { match } = runtime.snapshot_envelope.snapshot;
 
-    const shareText = `Hunger Games ${shortId(match.id)} | turno ${match.turn_number} | fase ${match.cycle_phase} | vivos ${countAlive(runtimeParticipants)}`;
+    const shareText = t.notices.shareText(
+      shortId(match.id),
+      match.turn_number,
+      t.labels.phase[match.cycle_phase],
+      countAlive(runtimeParticipants)
+    );
 
     try {
       if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
-        setInfoMessage('Clipboard no disponible en este navegador.');
+        setInfoMessage(t.notices.clipboardUnavailable);
         return;
       }
 
       await navigator.clipboard.writeText(shareText);
-      setInfoMessage('Resumen de simulacion copiado para compartir.');
+      setInfoMessage(t.notices.shareCopied);
     } catch {
-      setInfoMessage('No fue posible copiar el resumen al portapapeles.');
+      setInfoMessage(t.notices.shareFailed);
     }
   }
 
   function onSaveSnapshot() {
     if (!runtime) {
-      setInfoMessage('No hay simulacion activa para guardar.');
+      setInfoMessage(t.notices.saveNoMatch);
       return;
     }
     if (!autosaveEnabled) {
-      setInfoMessage('Guardado local desactivado. Activalo para guardar esta partida.');
+      setInfoMessage(t.notices.saveAutosaveOff);
       return;
     }
     const { match, settings } = runtime.snapshot_envelope.snapshot;
@@ -1206,7 +1212,7 @@ export function MatchStudioPage({
       setInfoMessage(saveRuntimeResult.error);
       return;
     }
-    setInfoMessage(`Progreso guardado (${shortId(summary.id)}).`);
+    setInfoMessage(t.notices.saved(shortId(summary.id)));
   }
 
   function onReturnToNewSetup(): void {
@@ -1235,31 +1241,31 @@ export function MatchStudioPage({
   const setupSteps = [
     {
       id: 'franchise',
-      label: isScratchMode ? 'Partir de cero' : 'Selecciona una franquicia',
+      label: isScratchMode ? t.setup.stepScratch : t.setup.stepFranchise,
       detail: isScratchMode
-        ? 'Roster manual habilitado'
+        ? t.setup.stepScratchDetail
         : selectedFranchiseId
-          ? 'Franquicia lista'
-          : 'Elige el universo base de la simulacion',
+          ? t.setup.stepFranchiseReady
+          : t.setup.stepFranchisePending,
       isComplete: isScratchMode || Boolean(selectedFranchiseId)
     },
     {
       id: 'movies',
-      label: '1.1 Peliculas',
+      label: t.setup.stepMovies,
       detail: isScratchMode
-        ? 'No aplica en roster manual'
+        ? t.setup.stepMoviesNotApplicable
         : selectedMovieIds.length > 0
-          ? 'Peliculas listas'
-          : 'Marca al menos una pelicula',
+          ? t.setup.stepMoviesReady
+          : t.setup.stepMoviesPending,
       isComplete: isScratchMode || selectedMovieIds.length > 0
     },
     {
       id: 'roster',
-      label: '2 Roster',
+      label: t.setup.stepRoster,
       detail:
         selectedCharacters.length >= 10
-          ? `${selectedCharacters.length} personajes seleccionados`
-          : `${selectedCharacters.length}/10 personajes seleccionados`,
+          ? t.setup.selectedCharacters(selectedCharacters.length)
+          : t.setup.selectedCharactersOf(selectedCharacters.length, 10),
       isComplete: selectedCharacters.length >= 10
     }
   ];
@@ -1272,11 +1278,11 @@ export function MatchStudioPage({
       <div className="mx-auto grid max-w-[1180px] gap-5">
         <header className="grid border-b pb-7 transition-colors">
           <h1 className="m-0 text-xl font-extrabold leading-[0.95] tracking-[-0.04em] text-foreground">
-            {runtime ? 'Hunger Games Simulator' : 'Juegos del Hambre Simulador'}
+            {runtime ? t.home.h1Runtime : t.home.h1Setup}
           </h1>
           {!runtime ? (
             <span className="mt-3 text-base leading-6 text-muted-foreground">
-              Simulador de Los Juegos del Hambre online en español para crear un juego de supervivencia con roster editable, nombres personalizados, personajes por pelicula y narracion automatica turno a turno.
+              {t.home.intro}
             </span>
           ) : null}
         </header>
@@ -1310,19 +1316,19 @@ export function MatchStudioPage({
                   </Badge>
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                     <span data-testid="kpi-turn">
-                      Turno <strong className="text-foreground">{currentTurn}</strong>
+                      {t.runtime.turn} <strong className="text-foreground">{currentTurn}</strong>
                     </span>{' '}
                     |{' '}
                     <span data-testid="kpi-alive">
-                      Vivos <strong className="text-foreground">{aliveCount}</strong>
+                      {t.runtime.alive} <strong className="text-foreground">{aliveCount}</strong>
                     </span>{' '}
                     |{' '}
                     <span data-testid="kpi-eliminated">
-                      Eliminados <strong className="text-foreground">{eliminatedCount}</strong>
+                      {t.runtime.eliminated} <strong className="text-foreground">{eliminatedCount}</strong>
                     </span>{' '}
                     |{' '}
                     <span data-testid="kpi-speed">
-                      Ritmo{' '}
+                      {t.runtime.pace}{' '}
                       <strong className="text-foreground">{matchRunSpeedLabel}</strong>
                     </span>
                   </span>
@@ -1335,7 +1341,7 @@ export function MatchStudioPage({
                     </span>
                     <span className="grid gap-0.5">
                       <strong className="text-sm text-foreground">
-                        Fase actual: <span className="text-primary">{currentPhaseLabel}</span>
+                        {t.runtime.currentPhase} <span className="text-primary">{currentPhaseLabel}</span>
                       </strong>
                       <span className="text-sm text-muted-foreground">
                         {currentPhaseDetail}
@@ -1348,12 +1354,12 @@ export function MatchStudioPage({
                     </span>
                     <span className="grid min-w-0 flex-1 gap-1">
                       <strong className="text-sm text-foreground">
-                        Tension {Math.round(tensionValue)}%
+                        {t.runtime.tension} {Math.round(tensionValue)}%
                       </strong>
                       <Progress
                         className="h-2.5 overflow-hidden rounded-full border bg-secondary"
                         role="progressbar"
-                        aria-label="Nivel de tension"
+                        aria-label={t.runtime.tensionAria}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={Math.round(Math.min(100, tensionValue))}
@@ -1379,15 +1385,15 @@ export function MatchStudioPage({
                           checked={autosaveEnabled}
                           onCheckedChange={onToggleAutosave}
                         />
-                        Guardar local
+                        {t.runtime.autosave}
                       </label>
                       <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                        Sesion: <strong className="text-foreground">{currentSessionSizeLabel}</strong>{' '}
+                        {t.runtime.session} <strong className="text-foreground">{currentSessionSizeLabel}</strong>{' '}
                         <Badge variant={sessionToneBadgeVariant(currentSessionSizeTone)}>
                           {currentSessionSizeTone === 'critical'
-                            ? 'Critico'
+                            ? t.runtime.sizeCritical
                             : currentSessionSizeTone === 'high'
-                              ? 'Alto'
+                              ? t.runtime.sizeHigh
                               : 'OK'}
                         </Badge>
                       </span>
@@ -1397,7 +1403,7 @@ export function MatchStudioPage({
 
                 {!autosaveEnabled ? (
                   <p className="m-0 font-bold text-destructive">
-                    Guardado local OFF: cualquier refresh o reinicio borra esta partida.
+                    {t.runtime.autosaveOff}
                   </p>
                 ) : null}
               </div>
@@ -1409,8 +1415,8 @@ export function MatchStudioPage({
                   size="icon-sm"
                   onClick={onSaveSnapshot}
                   disabled={isBusy || !autosaveEnabled}
-                  aria-label="Guardar snapshot"
-                  title="Guardar snapshot"
+                  aria-label={t.runtime.saveSnapshot}
+                  title={t.runtime.saveSnapshot}
                 >
                   <Save aria-hidden="true" />
                 </Button>
@@ -1421,17 +1427,17 @@ export function MatchStudioPage({
                   onClick={() => {
                     void onShareSnapshot();
                   }}
-                  aria-label="Compartir snapshot"
-                  title="Compartir snapshot"
+                  aria-label={t.runtime.shareSnapshot}
+                  title={t.runtime.shareSnapshot}
                 >
                   <Share2 aria-hidden="true" />
                 </Button>
                 <Link
                   className={buttonVariants({ variant: 'outline' })}
-                  href="/"
+                  href={localeHomePath(locale)}
                   onClick={onReturnToNewSetup}
                 >
-                  Nueva partida
+                  {t.runtime.newMatch}
                 </Link>
               </div>
             </div>
@@ -1475,13 +1481,13 @@ export function MatchStudioPage({
                 <div className="flex flex-wrap gap-2 md:justify-end">
                   <Button
                     type="button"
-                    aria-label="Iniciar simulacion"
+                    aria-label={t.setup.startAria}
                     disabled={!setupCanStart || isBusy}
                     onClick={() => {
                       void onStartMatch();
                     }}
                   >
-                    Iniciar
+                    {t.setup.start}
                   </Button>
                 </div>
               </div>
@@ -1492,14 +1498,14 @@ export function MatchStudioPage({
                     <span className="font-mono text-xs font-bold text-muted-foreground">
                       01
                     </span>
-                    <span>Setup de partida</span>
+                    <span>{t.setup.title}</span>
                   </h2>
                 </div>
 
                 <div className={setupGridClassName}>
                   {isCatalogEmpty ? (
                     <div className="rounded-xl border bg-card p-4">
-                      <p>No hay personajes disponibles en el catalogo.</p>
+                      <p>{t.setup.emptyCatalog}</p>
                       <Button
                         type="button"
                         onClick={() => {
@@ -1511,7 +1517,7 @@ export function MatchStudioPage({
                           );
                         }}
                       >
-                        Reintentar carga
+                        {t.setup.retryCatalog}
                       </Button>
                     </div>
                   ) : (
@@ -1550,16 +1556,16 @@ export function MatchStudioPage({
                 <div className="grid gap-4 rounded-xl border bg-card px-6 py-[22px] md:grid-cols-[minmax(0,1fr)_minmax(180px,240px)]">
                   <div className="grid gap-3">
                     <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                      Seed (opcional)
+                      {t.setup.seed}
                       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                       <Input
                         data-analytics-control="match_seed"
                         value={seed}
                         onChange={(event) => setSeed(event.target.value)}
-                        placeholder="manual o aleatoria"
+                        placeholder={t.setup.seedPlaceholder}
                       />
                       <Button type="button" onClick={generateSeed}>
-                        Aleatoria
+                        {t.setup.seedRandom}
                       </Button>
                       </div>
                     </Label>
@@ -1567,7 +1573,7 @@ export function MatchStudioPage({
                     {showAdvanced ? (
                       <>
                         <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                          Perfil de eventos
+                          {t.setup.eventProfile}
                           <Select
                             data-analytics-control="event_profile"
                             value={eventProfile}
@@ -1582,7 +1588,7 @@ export function MatchStudioPage({
                         </Label>
 
                         <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                          Nivel de sorpresa
+                          {t.setup.surpriseLevel}
                           <Select
                             data-analytics-control="surprise_level"
                             value={surpriseLevel}
@@ -1605,7 +1611,7 @@ export function MatchStudioPage({
                     className="self-end"
                     onClick={() => setShowAdvanced((current) => !current)}
                   >
-                    {showAdvanced ? 'Ocultar opciones avanzadas' : 'Mostrar opciones avanzadas'}
+                    {showAdvanced ? t.setup.hideAdvanced : t.setup.showAdvanced}
                   </Button>
                 </div>
                 </div>
@@ -1620,7 +1626,7 @@ export function MatchStudioPage({
                   <span className="font-mono text-xs font-bold text-muted-foreground">
                     01
                   </span>
-                  <span>{matchRunState === 'finished' ? 'Simulacion finalizada' : 'Simulacion en progreso'}</span>
+                  <span>{matchRunState === 'finished' ? t.runtime.finished : t.runtime.inProgress}</span>
                 </h2>
               </div>
 
@@ -1632,11 +1638,11 @@ export function MatchStudioPage({
                 </p>
 
               {runtimeMatch?.phase === 'running' ? (
-                <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap" aria-label="Controles de reproduccion">
+                <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap" aria-label={t.notices.playbackControls}>
                   <button
                     type="button"
-                    aria-label="Pausar simulacion"
-                    title="Pausar simulacion"
+                    aria-label={t.notices.pause}
+                    title={t.notices.pause}
                     className={cn(
                       speedButtonClassName,
                       playbackSpeed === 'pause' && activeSpeedButtonClassName
@@ -1647,8 +1653,8 @@ export function MatchStudioPage({
                   </button>
                   <button
                     type="button"
-                    aria-label="Reproducir a 1x"
-                    title="Reproducir a 1x"
+                    aria-label={t.notices.playAt('1x')}
+                    title={t.notices.playAt('1x')}
                     className={cn(
                       speedButtonClassName,
                       playbackSpeed === '1x' && activeSpeedButtonClassName
@@ -1662,8 +1668,8 @@ export function MatchStudioPage({
                   </button>
                   <button
                     type="button"
-                    aria-label="Reproducir a 2x"
-                    title="Reproducir a 2x"
+                    aria-label={t.notices.playAt('2x')}
+                    title={t.notices.playAt('2x')}
                     className={cn(
                       speedButtonClassName,
                       playbackSpeed === '2x' && activeSpeedButtonClassName
@@ -1679,8 +1685,8 @@ export function MatchStudioPage({
                   </button>
                   <button
                     type="button"
-                    aria-label="Reproducir a 4x"
-                    title="Reproducir a 4x"
+                    aria-label={t.notices.playAt('4x')}
+                    title={t.notices.playAt('4x')}
                     className={cn(
                       speedButtonClassName,
                       playbackSpeed === '4x' && activeSpeedButtonClassName
@@ -1699,13 +1705,13 @@ export function MatchStudioPage({
 
               <div className="mb-5 grid gap-2 md:grid-cols-[repeat(2,minmax(0,1fr))]">
                 <label className={controlLabelClassName}>
-                  Filtro por personaje
+                  {t.runtime.filterCharacter}
                   <select
                     className={selectClassName}
                     value={filterCharacterId}
                     onChange={(event) => setFilterCharacterId(event.target.value)}
                   >
-                    <option value="all">Todos</option>
+                    <option value="all">{t.runtime.all}</option>
                     {characterFilterOptions.map((option) => (
                       <option key={option.id} value={option.id}>
                         {option.name}
@@ -1715,7 +1721,7 @@ export function MatchStudioPage({
                 </label>
 
                 <label className={controlLabelClassName}>
-                  Filtro por tipo
+                  {t.runtime.filterType}
                   <select
                     className={selectClassName}
                     value={filterEventType}
@@ -1723,10 +1729,10 @@ export function MatchStudioPage({
                       setFilterEventType(event.target.value as 'all' | EventType)
                     }
                   >
-                    <option value="all">Todos</option>
+                    <option value="all">{t.runtime.all}</option>
                     {(Object.keys(EVENT_TYPE_LABEL) as EventType[]).map((eventType) => (
                       <option key={eventType} value={eventType}>
-                        {EVENT_TYPE_LABEL[eventType]}
+                        {t.labels.eventType[eventType]}
                       </option>
                     ))}
                   </select>
@@ -1736,8 +1742,8 @@ export function MatchStudioPage({
               {filteredFeed.length === 0 ? (
                 <p>
                   {runtime
-                    ? 'Aun no hay eventos que coincidan con los filtros activos.'
-                    : 'Inicia una simulacion para ver el feed en vivo.'}
+                    ? t.runtime.noMatchingEvents
+                    : t.runtime.startToSeeFeed}
                 </p>
               ) : (
                 <ul className="m-0 grid list-none gap-2.5 p-0" data-testid="feed-list">
@@ -1756,7 +1762,7 @@ export function MatchStudioPage({
                       >
                         <div className="flex items-start justify-between gap-3">
                           <p className="m-0 text-[0.82rem] text-muted-foreground">
-                            Turno {event.turn_number} · {phaseLabel(event.phase)}
+                            {t.runtime.turn} {event.turn_number} · {t.labels.phase[event.phase]}
                           </p>
                           <span
                             className={cn(
@@ -1764,7 +1770,7 @@ export function MatchStudioPage({
                               typeStyle.label
                             )}
                           >
-                            {EVENT_TYPE_LABEL[event.type]}
+                            {t.labels.eventType[event.type]}
                           </span>
                         </div>
                         <p className="mb-1 mt-2 font-bold">
@@ -1778,7 +1784,7 @@ export function MatchStudioPage({
                         </p>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {event.character_ids.length === 0 ? (
-                            <span className={tagClassName}>Sin participantes trazables</span>
+                            <span className={tagClassName}>{t.runtime.noTraceableParticipants}</span>
                           ) : (
                             event.character_ids.map((characterId) => {
                               const tone = participantEventTone(event, characterId);
@@ -1804,7 +1810,7 @@ export function MatchStudioPage({
               <aside className="grid content-start gap-[14px]">
                 <section className={cardClassName}>
                   <h3 className="mb-3 mt-0 font-mono text-[0.78rem] font-semibold uppercase leading-none tracking-[0.12em] text-muted-foreground">
-                    Participantes
+                    {t.runtime.participants}
                   </h3>
                   <ul className="m-0 grid list-none gap-2 p-0">
                     {participantStatusList.map((participant) => {
@@ -1824,7 +1830,7 @@ export function MatchStudioPage({
                               {participant.display_name}
                             </span>
                             <span className={cn('text-right font-semibold', statusClassName)}>
-                              {statusLabel(participant.status)} · {participant.current_health}
+                              {t.labels.participantStatus[participant.status]} · {participant.current_health}
                             </span>
                           </li>
                         );
@@ -1833,10 +1839,10 @@ export function MatchStudioPage({
                 </section>
 
                 <section className={cardClassName}>
-                  <h3 className={cardTitleClassName}>Relaciones destacadas</h3>
+                  <h3 className={cardTitleClassName}>{t.runtime.relations}</h3>
                   <ul className="m-0 grid list-none overflow-hidden rounded-xl border p-0">
                     {relationHighlights.length === 0 ? (
-                      <li className="rounded-[10px] border bg-card px-2.5 py-2">Todavia no hay relaciones significativas.</li>
+                      <li className="rounded-[10px] border bg-card px-2.5 py-2">{t.runtime.noRelations}</li>
                     ) : (
                       relationHighlights.map((relation) => (
                         <li key={`${relation.pair[0]}-${relation.pair[1]}`} className="rounded-[10px] border bg-card px-2.5 py-2">
@@ -1846,7 +1852,7 @@ export function MatchStudioPage({
                           <div
                             className={relation.score >= 0 ? 'text-[#1a6f57]' : 'text-[#9d2e20]'}
                           >
-                            {relationTone(relation.score)}
+                            {t.labels.relation[relationToneKey(relation.score)]}
                           </div>
                         </li>
                       ))
@@ -1870,18 +1876,17 @@ export function MatchStudioPage({
           <section className="mt-5 border-t pt-8" aria-labelledby="faq-title">
             <div>
               <p className="mb-2 font-mono text-[0.78rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                Guía del simulador
+                {t.home.faqEyebrow}
               </p>
               <h2 id="faq-title" className="m-0 text-3xl font-bold tracking-[-0.025em]">
-                Preguntas frecuentes
+                {t.home.faqTitle}
               </h2>
               <p className="mb-6 mt-2 leading-6 text-muted-foreground">
-                Todo lo necesario para crear y jugar una simulación de Los Juegos del Hambre
-                online en español.
+                {t.home.faqIntro}
               </p>
             </div>
             <div className="grid gap-3">
-              {HOME_FAQ.map(({ question, answer }) => (
+              {homeFaq.map(({ question, answer }) => (
                 <details key={question} className="group rounded-xl border bg-card px-5 py-4">
                   <summary className="cursor-pointer list-none pr-6 font-semibold marker:hidden">
                     {question}
@@ -1910,13 +1915,13 @@ export function MatchStudioPage({
             />
             <p className="m-0 text-lg font-bold text-foreground">
               {transitionOverlay.direction === 'match_to_lobby'
-                ? 'Volviendo al setup...'
-                : 'Preparando la arena...'}
+                ? t.runtime.returningToSetup
+                : t.runtime.preparingArena}
             </p>
             <p className="mt-2 text-muted-foreground">
               {transitionOverlay.showLongWait
-                ? 'Esto esta tardando mas de lo esperado. Espera un momento...'
-                : 'Sincronizando estado de la partida.'}
+                ? t.runtime.longWait
+                : t.runtime.syncing}
             </p>
           </div>
         </div>

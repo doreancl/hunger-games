@@ -18,7 +18,8 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] }
+      // The suite asserts Spanish copy; Spanish browsers stay on `/` (see middleware.ts).
+      use: { ...devices['Desktop Chrome'], locale: 'es-CL' }
     }
   ],
   webServer: {

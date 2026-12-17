@@ -21,13 +21,13 @@ export function phaseLabel(phase: LocalMatchSummary['cycle_phase']): string {
   return labels[phase];
 }
 
-export function dateLabel(iso: string): string {
+export function dateLabel(iso: string, dateLocale = 'es-ES'): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
     return iso;
   }
 
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(dateLocale, {
     dateStyle: 'medium',
     timeStyle: 'short'
   }).format(date);

@@ -297,3 +297,47 @@ test('HP-09 repeated "Anadir" clicks keep one blank row and Enter adds the next 
   await expect(nameInputs).toHaveCount(3);
   await expect(page.getByPlaceholder('Nombre del tributo')).toBeFocused();
 });
+
+// Headless Chromium identifies itself as HeadlessChrome, which the middleware treats as a bot.
+// `next dev` normalizes 127.0.0.1 to localhost in redirects; use localhost so cookies stay on one host.
+const LANGUAGE_BASE_URL = 'http://localhost:3100';
+const DESKTOP_CHROME_UA =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+async function localeCookie(page: Page, name: string) {
+  const cookies = await page.context().cookies();
+  return cookies.find((cookie) => cookie.name === name)?.value ?? null;
+}
+
+test.describe('language routing (en)', () => {
+  test.use({ locale: 'en-US', userAgent: DESKTOP_CHROME_UA, baseURL: LANGUAGE_BASE_URL });
+
+  test('HP-10 English browsers land on /en and can switch back to Spanish', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/en$/);
+    await expect(page.getByRole('heading', { name: 'Match setup' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    await page.getByTestId('language-switcher').getByRole('link', { name: 'Español' }).click();
+    await expect(page.getByRole('heading', { name: 'Setup de partida' })).toBeVisible();
+    await expect.poll(() => localeCookie(page, 'hg_locale'), { timeout: 15000 }).toBe('es');
+
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Setup de partida' })).toBeVisible();
+    await expect(page).not.toHaveURL(/\/en$/);
+  });
+});
+
+test.describe('language routing (unsupported)', () => {
+  test.use({ locale: 'de-DE', userAgent: DESKTOP_CHROME_UA, baseURL: LANGUAGE_BASE_URL });
+
+  test('HP-11 unsupported browser languages fall back to English', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/en$/);
+    await expect(page.getByRole('heading', { name: 'Match setup' })).toBeVisible();
+    // The client consumes the flag cookie when it reports the unsupported language.
+    await expect
+      .poll(() => localeCookie(page, 'hg_unsupported_lang'), { timeout: 15000 })
+      .toBeNull();
+  });
+});

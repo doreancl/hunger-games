@@ -356,3 +356,22 @@ export function relationTone(score: number): string {
 
   return 'Relacion neutra';
 }
+
+export type RelationToneKey = 'strongAlliance' | 'stable' | 'criticalRivalry' | 'friction' | 'neutral';
+
+/** Locale-neutral key for `relationTone`, used to look up translated labels. */
+export function relationToneKey(score: number): RelationToneKey {
+  if (score >= 3) {
+    return 'strongAlliance';
+  }
+  if (score >= 1) {
+    return 'stable';
+  }
+  if (score <= -3) {
+    return 'criticalRivalry';
+  }
+  if (score <= -1) {
+    return 'friction';
+  }
+  return 'neutral';
+}

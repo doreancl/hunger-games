@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import type { FranchiseEntry } from '@/lib/domain/types';
 import { cn } from '@/lib/utils';
+import { useMessages } from '@/lib/i18n/client';
 
 type MovieOption = {
   movie_id: string;
@@ -35,6 +36,7 @@ export function CatalogSelection(props: CatalogSelectionProps) {
     startFromScratch,
     generateRandomRoster
   } = props;
+  const t = useMessages();
   const optionButtonClassName =
     'justify-start hover:ring-2 hover:ring-ring hover:ring-offset-2 hover:ring-offset-background';
   const activeOptionButtonClassName = 'ring-2 ring-ring ring-offset-2 ring-offset-background';
@@ -43,7 +45,7 @@ export function CatalogSelection(props: CatalogSelectionProps) {
     <Card className="h-full">
       <CardHeader className="flex flex-col gap-4 px-6 py-[22px]">
         <CardTitle className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-          1) Franquicia y catalogo
+          {t.catalog.title}
         </CardTitle>
         <div className="grid gap-2 font-mono text-[12.5px]">
           <div className="grid grid-cols-[minmax(0,4fr)_minmax(0,1fr)] gap-2">
@@ -56,7 +58,7 @@ export function CatalogSelection(props: CatalogSelectionProps) {
               )}
               onClick={startFromScratch}
             >
-              Partir de cero
+              {t.catalog.scratch}
             </Button>
             <Button
               type="button"
@@ -64,8 +66,8 @@ export function CatalogSelection(props: CatalogSelectionProps) {
               size="default"
               className="w-full px-0 hover:ring-2 hover:ring-ring hover:ring-offset-2 hover:ring-offset-background"
               onClick={generateRandomRoster}
-              aria-label="Generar roster aleatorio"
-              title="Generar roster aleatorio"
+              aria-label={t.catalog.randomRoster}
+              title={t.catalog.randomRoster}
             >
               <Dices data-icon="inline-start" aria-hidden="true" />
             </Button>
@@ -90,7 +92,7 @@ export function CatalogSelection(props: CatalogSelectionProps) {
         {isScratchMode ? null : (
           <div className="flex flex-col gap-2">
             <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-              1.1) Peliculas
+              {t.catalog.movies}
             </h4>
             {selectedFranchiseId ? (
               moviesForSelectedFranchise.length > 0 ? (
@@ -116,11 +118,11 @@ export function CatalogSelection(props: CatalogSelectionProps) {
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  No hay peliculas disponibles para la franquicia elegida.
+                  {t.catalog.noMovies}
                 </p>
               )
             ) : (
-              <p className="text-sm text-muted-foreground">Selecciona una franquicia para habilitar peliculas.</p>
+              <p className="text-sm text-muted-foreground">{t.catalog.selectFranchiseFirst}</p>
             )}
           </div>
         )}

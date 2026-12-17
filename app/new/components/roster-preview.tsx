@@ -22,6 +22,7 @@ import type { FranchiseCharacter } from '@/lib/domain/types';
 import { MAX_ROSTER_SIZE } from '@/lib/local-matches';
 import type { getSetupRosterPreview } from '@/lib/match-ux';
 import { cn } from '@/lib/utils';
+import { useMessages } from '@/lib/i18n/client';
 
 type SetupRosterPreview = ReturnType<typeof getSetupRosterPreview>;
 
@@ -61,6 +62,7 @@ export function RosterPreview(props: RosterPreviewProps) {
     hasRosterChanges,
     resetRosterEdits
   } = props;
+  const t = useMessages();
   const newCharacterInputRef = useRef<HTMLInputElement | null>(null);
 
   const selectedCharacterSet = new Set(selectedCharacters);
@@ -117,11 +119,11 @@ export function RosterPreview(props: RosterPreviewProps) {
           ref={args.characterId === newRosterCharacterId ? newCharacterInputRef : undefined}
           aria-label={
             rosterCharacterName(args.characterId).trim() === ''
-              ? 'Editar nombre nuevo tributo'
-              : `Editar nombre ${rosterCharacterName(args.characterId)}`
+              ? t.roster.editNewName
+              : t.roster.editName(rosterCharacterName(args.characterId))
           }
           maxLength={40}
-          placeholder={args.characterId === newRosterCharacterId ? 'Nombre del tributo' : undefined}
+          placeholder={args.characterId === newRosterCharacterId ? t.roster.namePlaceholder : undefined}
           value={rosterCharacterName(args.characterId)}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || args.characterId !== newRosterCharacterId) {
@@ -153,8 +155,8 @@ export function RosterPreview(props: RosterPreviewProps) {
             variant="ghost"
             size="icon-xs"
             className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-            aria-label={`Quitar ${rosterCharacterName(args.characterId)}`}
-            title="Quitar"
+            aria-label={t.roster.removeName(rosterCharacterName(args.characterId))}
+            title={t.roster.remove}
             onClick={() => removeRosterCharacter(args.characterId)}
           >
             <Trash2 data-icon="inline-start" aria-hidden="true" />
@@ -169,7 +171,7 @@ export function RosterPreview(props: RosterPreviewProps) {
       <CardHeader className="flex flex-col gap-4 px-6 py-[22px]">
         <div className="flex items-center justify-between gap-3">
           <CardTitle className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-            2) Roster generado
+            {t.roster.title}
           </CardTitle>
           <Button
             type="button"
@@ -184,7 +186,7 @@ export function RosterPreview(props: RosterPreviewProps) {
             disabled={!canAddRosterCharacter}
           >
             <Plus data-icon="inline-start" aria-hidden="true" />
-            Anadir
+            {t.roster.add}
           </Button>
         </div>
         {setupRosterPreview.mode === 'catalog' ? (
@@ -195,7 +197,7 @@ export function RosterPreview(props: RosterPreviewProps) {
             <Checkbox
               data-analytics-control="roster_select_all"
               id="roster-select-all"
-              aria-label="Seleccionar todo el roster"
+              aria-label={t.roster.selectAllAria}
               checked={allSelectableCharactersSelected}
               ref={(element) => {
                 if (element) {
@@ -205,15 +207,15 @@ export function RosterPreview(props: RosterPreviewProps) {
               onChange={toggleAllCharacters}
               disabled={!hasSelectableCharacters}
             />
-            Select all
+            {t.roster.selectAll}
           </Label>
         ) : null}
       </CardHeader>
       <CardContent className="px-6 pb-[22px]">
         {hasEmptySelectionState ? (
-          <p className="text-sm text-muted-foreground">Selecciona franquicia y peliculas para empezar.</p>
+          <p className="text-sm text-muted-foreground">{t.roster.emptySelection}</p>
         ) : setupRosterPreview.mode === 'empty' ? (
-          <p className="text-sm text-muted-foreground">No hay personajes para las peliculas seleccionadas.</p>
+          <p className="text-sm text-muted-foreground">{t.roster.noCharacters}</p>
         ) : setupRosterPreview.mode === 'catalog' ? (
           <div className="grid gap-2 md:grid-cols-2">
             {selectableCharacters.map((character) => {
@@ -222,7 +224,7 @@ export function RosterPreview(props: RosterPreviewProps) {
               return rosterRow({
                 characterId: character.character_key,
                 checkboxId,
-                checkboxLabel: `Seleccionar ${label}`,
+                checkboxLabel: t.roster.selectCharacter(label),
                 selected: selectedCharacterIdSet.has(character.character_key)
               });
             })}
@@ -231,7 +233,7 @@ export function RosterPreview(props: RosterPreviewProps) {
               return rosterRow({
                 characterId,
                 checkboxId,
-                checkboxLabel: `Seleccionar ${rosterCharacterName(characterId)}`,
+                checkboxLabel: t.roster.selectCharacter(rosterCharacterName(characterId)),
                 selected: true
               });
             })}
@@ -244,7 +246,7 @@ export function RosterPreview(props: RosterPreviewProps) {
               return rosterRow({
                 characterId,
                 checkboxId,
-                checkboxLabel: `Roster seleccionado ${label}`,
+                checkboxLabel: t.roster.selectedRosterCharacter(label),
                 selected: true,
                 opacityClassName: 'opacity-75'
               });
@@ -252,23 +254,23 @@ export function RosterPreview(props: RosterPreviewProps) {
           </div>
         )}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="outline">Seleccionados: {selectedCharacters.length}</Badge>
+          <Badge variant="outline">{t.roster.selectedCount(selectedCharacters.length)}</Badge>
           {hasRosterChanges ? (
             <AlertDialog>
               <AlertDialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
                 <RotateCcw data-icon="inline-start" aria-hidden="true" />
-                Reiniciar
+                {t.roster.reset}
               </AlertDialogTrigger>
               <AlertDialogContent size="sm">
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Reiniciar roster</AlertDialogTitle>
+                  <AlertDialogTitle>{t.roster.resetTitle}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Perderas los cambios hechos al roster.
+                    {t.roster.resetDescription}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={resetRosterEdits}>Reiniciar</AlertDialogAction>
+                  <AlertDialogCancel>{t.roster.cancel}</AlertDialogCancel>
+                  <AlertDialogAction onClick={resetRosterEdits}>{t.roster.reset}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>

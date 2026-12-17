@@ -24,6 +24,15 @@ Every named product event includes:
 | `environment` | string | `production` |
 | `match_id` | string | `match-123` |
 
+Every PostHog event (named events, pageviews and autocapture) also carries `site_language` (`es`, `en` or `pt`): the language of the site the visitor is using, taken from the URL (`/`, `/en`, `/pt`) or, on non-localized routes such as `/sessions`, from the `hg_locale` cookie. It is added in `before_send` (`lib/posthog-client.ts`). GA4 receives the same `site_language` parameter. The browser's own language stays in PostHog's `$browser_language`.
+
+Language routing events:
+
+| Event | Properties |
+| --- | --- |
+| `unsupported_language` | `language` (browser language tag), `fallback_locale`, `shown_locale` |
+| `language_switched` | `from_locale`, `to_locale` |
+
 Browser, operating system, device, URL, referrer, UTM, locale, and approximate location remain PostHog-managed properties.
 
 Interactive controls include a stable `data-analytics-control` attribute so PostHog autocapture identifies the control instead of reporting only a generic clicked or changed input.

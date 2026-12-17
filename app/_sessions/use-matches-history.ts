@@ -8,11 +8,10 @@ import {
   filterAndSortMatches,
   getLobbyStatus,
   type LobbyStatus,
-  phaseLabel,
   shortId,
-  sortByUpdatedAt,
-  statusLabel
+  sortByUpdatedAt
 } from '@/lib/match-ux';
+import { useMessages } from '@/lib/i18n/client';
 
 export type HistoryRow = {
   id: string;
@@ -32,6 +31,7 @@ export type HistoryRow = {
 export type HistoryFilter = 'all' | LobbyStatus;
 
 export function useMatchesHistory() {
+  const t = useMessages();
   const [localMatches, setLocalMatches] = useState<LocalMatchSummary[]>([]);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -74,7 +74,7 @@ export function useMatchesHistory() {
       return;
     }
 
-    const confirmed = window.confirm(`Eliminar partida ${shortId(match.id)}?`);
+    const confirmed = window.confirm(t.history.confirmDelete(shortId(match.id)));
     if (!confirmed) {
       return;
     }
@@ -86,7 +86,7 @@ export function useMatchesHistory() {
 
     persistMatches(localMatches.filter((candidate) => candidate.id !== match.id));
     setUndoMatch(match);
-    setInfoMessage(`Partida ${shortId(match.id)} eliminada.`);
+    setInfoMessage(t.history.deleted(shortId(match.id)));
   }
 
   function undoDelete() {
@@ -101,7 +101,7 @@ export function useMatchesHistory() {
     }
 
     persistMatches(sortByUpdatedAt([undoMatch, ...localMatches]));
-    setInfoMessage(`Partida ${shortId(undoMatch.id)} restaurada.`);
+    setInfoMessage(t.history.restored(shortId(undoMatch.id)));
     setUndoMatch(null);
   }
 
@@ -118,19 +118,19 @@ export function useMatchesHistory() {
         return {
           id: match.id,
           code: shortId(match.id),
-          phase: phaseLabel(match.cycle_phase),
-          turn: `turno ${match.turn_number}`,
-          status: statusLabel(status),
-          roster: `${match.alive_count}/${match.total_participants} vivos`,
-          seed: `Seed: ${match.settings.seed ?? 'sin seed'}`,
-          updatedAt: dateLabel(match.updated_at),
+          phase: t.labels.phase[match.cycle_phase],
+          turn: t.history.turn(match.turn_number),
+          status: t.labels.lobbyStatus[status],
+          roster: t.history.alive(match.alive_count, match.total_participants),
+          seed: t.history.seed(match.settings.seed ?? null),
+          updatedAt: dateLabel(match.updated_at, t.labels.dateLocale),
           settings: `${match.settings.simulation_speed} · ${match.settings.event_profile}`,
-          primaryActionLabel: status === 'finished' ? 'Resumen' : 'Reanudar',
+          primaryActionLabel: status === 'finished' ? t.history.summary : t.history.resume,
           sessionHref: `/sessions/${match.id}`,
           duplicateHref: `/?prefill=${match.id}`
         };
       }),
-    [filteredMatches]
+    [filteredMatches, t]
   );
 
   return {
@@ -142,7 +142,7 @@ export function useMatchesHistory() {
     rows,
     localCount: localMatches.length,
     visibleCount: filteredMatches.length,
-    filterLabel: statusFilter === 'all' ? 'Todos' : statusLabel(statusFilter),
+    filterLabel: statusFilter === 'all' ? t.history.all : t.labels.lobbyStatus[statusFilter],
     undoLabel: undoMatch ? shortId(undoMatch.id) : null,
     deleteMatch,
     undoDelete

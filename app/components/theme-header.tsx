@@ -5,6 +5,9 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { HelpFeedbackDialog } from '@/app/components/help-feedback-dialog';
+import { LanguageSwitcher } from '@/app/components/language-switcher';
+import { useLocale, useMessages } from '@/lib/i18n/client';
+import { localeHomePath } from '@/lib/i18n/config';
 import { OPEN_HELP_FEEDBACK_EVENT } from '@/lib/help-feedback-events';
 import { cn } from '@/lib/utils';
 import {
@@ -48,6 +51,9 @@ function useLobbyTheme(): {
 export function ThemeHeader() {
   const pathname = usePathname();
   const [helpOpen, setHelpOpen] = useState(false);
+  const locale = useLocale();
+  const t = useMessages();
+  const homePath = localeHomePath(locale);
 
   useEffect(() => {
     function onOpenHelpFeedback(): void {
@@ -64,22 +70,22 @@ export function ThemeHeader() {
     <header className="static bg-background transition-colors">
       <div className="flex  flex-wrap items-end gap-3 px-7 pb-5 pt-6">
         <Link
-          href="/"
+          href={homePath}
           className="font-mono text-base font-semibold uppercase tracking-[0.06em] text-muted-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           Hunger Games
         </Link>
 
-        <nav className="ml-auto flex flex-wrap gap-1.5" aria-label="Navegacion principal">
+        <nav className="ml-auto flex flex-wrap gap-1.5" aria-label={t.nav.ariaLabel}>
           <Link
-            href="/"
+            href={homePath}
             className={cn(
               'rounded-full px-3 py-1.5 font-mono text-sm font-semibold uppercase tracking-[0.04em] text-muted-foreground no-underline outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-              (pathname === '/' || pathname.startsWith('/sessions/')) &&
+              (pathname === homePath || pathname.startsWith('/sessions/')) &&
                 'border border-primary/30 bg-primary/10 text-primary'
             )}
           >
-            Nueva
+            {t.nav.newMatch}
           </Link>
           <Link
             href="/sessions"
@@ -88,7 +94,7 @@ export function ThemeHeader() {
               pathname === '/sessions' && 'border border-primary/30 bg-primary/10 text-primary'
             )}
           >
-            Historial
+            {t.nav.history}
           </Link>
           <button
             type="button"
@@ -96,7 +102,7 @@ export function ThemeHeader() {
             onClick={() => setHelpOpen(true)}
           >
             <HelpCircle className="size-3.5" aria-hidden="true" />
-            Help
+            {t.nav.help}
           </button>
         </nav>
       </div>
@@ -107,12 +113,14 @@ export function ThemeHeader() {
 
 export function ThemeFooter() {
   const { theme, onSwapTheme } = useLobbyTheme();
+  const t = useMessages();
 
   return (
     <footer className="border-t bg-background transition-colors">
-      <div className="mx-auto flex max-w-[1180px] justify-end px-3 py-3.5 max-[900px]:justify-stretch">
+      <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-end gap-4 px-3 py-3.5 max-[900px]:justify-stretch">
+        <LanguageSwitcher />
         <label className="flex items-center gap-2 text-[0.74rem] font-semibold text-muted-foreground max-[900px]:w-full">
-          <span className="uppercase tracking-[0.04em]">Tema</span>
+          <span className="uppercase tracking-[0.04em]">{t.nav.theme}</span>
           <select
             className="min-w-[180px] cursor-pointer rounded-lg border bg-card py-1.5 pl-2.5 pr-8 text-[0.78rem] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-[900px]:w-full"
             value={theme}
@@ -122,7 +130,7 @@ export function ThemeFooter() {
                 onSwapTheme(nextTheme);
               }
             }}
-            aria-label="Selector global de tema"
+            aria-label={t.nav.themeAria}
           >
             {LOBBY_THEMES.map((option) => (
               <option key={option.id} value={option.id}>

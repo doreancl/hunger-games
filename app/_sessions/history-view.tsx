@@ -15,6 +15,8 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
+import { useLocale, useMessages } from '@/lib/i18n/client';
+import { localeHomePath } from '@/lib/i18n/config';
 import type { HistoryFilter, HistoryRow } from './use-matches-history';
 
 type MatchArchiveTableProps = {
@@ -33,24 +35,24 @@ const headerClassName =
   'px-4 py-3 align-top font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-muted-foreground';
 
 export function MatchArchiveSummary() {
+  const t = useMessages();
   return (
     <section className="grid gap-6">
       <h2 className="m-0 flex items-baseline gap-3 font-sans text-[22px] font-bold leading-tight tracking-normal text-foreground">
         <span className="font-mono text-xs font-bold text-muted-foreground">
           01
         </span>
-        <span>Match archive</span>
+        <span>{t.history.archiveTitle}</span>
       </h2>
 
       <div className="grid gap-3 rounded-xl border bg-card px-6 py-[22px] text-sm leading-[1.6] text-foreground">
         <div className="max-w-[860px]">
           <p className="m-0 mb-3">
-            <strong>historial</strong> guarda las partidas locales que puedes reanudar,
-            duplicar o cerrar cuando la simulacion ya termino.
+            <strong>{t.history.archiveIntroStrong}</strong>
+            {t.history.archiveIntro}
           </p>
           <p className="m-0">
-            Usa los filtros para encontrar una arena por seed, estado o id corta sin
-            perder el contexto de la ultima ejecucion.
+            {t.history.archiveFilters}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 pt-1">
@@ -71,50 +73,52 @@ export function MatchArchiveTable({
   onStatusFilterChange,
   onDeleteMatch
 }: MatchArchiveTableProps) {
+  const t = useMessages();
+  const locale = useLocale();
   return (
     <section className="grid gap-6">
       <h2 className="m-0 flex items-baseline gap-3 font-sans text-[22px] font-bold leading-tight tracking-normal text-foreground">
         <span className="font-mono text-xs font-bold text-muted-foreground">
           02
         </span>
-        <span>Todas las partidas</span>
+        <span>{t.history.allMatches}</span>
       </h2>
 
       <div className="grid gap-4">
         <div className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-[minmax(0,1fr)_220px_220px]">
           <Label className="grid gap-2 text-sm font-semibold text-foreground">
-            Buscar
+            {t.history.search}
             <Input
               data-analytics-control="history_search"
-              placeholder="id corta o seed"
+              placeholder={t.history.searchPlaceholder}
               value={searchTerm}
               onChange={(event) => onSearchTermChange(event.target.value)}
             />
           </Label>
 
           <Label className="grid gap-2 text-sm font-semibold text-foreground">
-            Estado
+            {t.history.status}
             <Select
               data-analytics-control="history_status_filter"
               value={statusFilter}
               onChange={(event) => onStatusFilterChange(event.target.value as HistoryFilter)}
             >
-              <option value="all">Todos</option>
-              <option value="setup">Setup</option>
-              <option value="running">En curso</option>
-              <option value="finished">Finalizada</option>
+              <option value="all">{t.history.all}</option>
+              <option value="setup">{t.labels.lobbyStatus.setup}</option>
+              <option value="running">{t.labels.lobbyStatus.running}</option>
+              <option value="finished">{t.labels.lobbyStatus.finished}</option>
             </Select>
           </Label>
 
           <div className="grid content-end gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
             <span>
-              Locales <strong className="text-foreground">{localCount}</strong>
+              {t.history.local} <strong className="text-foreground">{localCount}</strong>
             </span>
             <span>
-              Visibles <strong className="text-foreground">{visibleCount}</strong>
+              {t.history.visible} <strong className="text-foreground">{visibleCount}</strong>
             </span>
             <span>
-              Filtro <strong className="text-foreground">{filterLabel}</strong>
+              {t.history.filter} <strong className="text-foreground">{filterLabel}</strong>
             </span>
           </div>
         </div>
@@ -130,11 +134,11 @@ export function MatchArchiveTable({
             </colgroup>
             <TableHeader className="bg-muted">
               <TableRow className="hover:bg-transparent">
-                <TableHead className={headerClassName}>Partida</TableHead>
-                <TableHead className={headerClassName}>Estado</TableHead>
-                <TableHead className={headerClassName}>Roster</TableHead>
-                <TableHead className={headerClassName}>Actualizada</TableHead>
-                <TableHead className={headerClassName}>Acciones</TableHead>
+                <TableHead className={headerClassName}>{t.history.colMatch}</TableHead>
+                <TableHead className={headerClassName}>{t.history.colStatus}</TableHead>
+                <TableHead className={headerClassName}>{t.history.colRoster}</TableHead>
+                <TableHead className={headerClassName}>{t.history.colUpdated}</TableHead>
+                <TableHead className={headerClassName}>{t.history.colActions}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -164,14 +168,14 @@ export function MatchArchiveTable({
                           {row.primaryActionLabel}
                         </ButtonLink>
                         <ButtonLink href={row.duplicateHref} variant="outline" size="sm">
-                          Duplicar
+                          {t.history.duplicate}
                         </ButtonLink>
                         <Button
                           variant="destructive"
                           size="sm"
                           onClick={() => onDeleteMatch(row.id)}
                         >
-                          Eliminar
+                          {t.history.remove}
                         </Button>
                       </div>
                     </TableCell>
@@ -182,10 +186,10 @@ export function MatchArchiveTable({
                   <TableCell colSpan={5} className="px-4 py-8 align-top">
                     <div className="grid justify-items-start gap-3">
                       <p className="m-0 text-foreground">
-                        No hay partidas que coincidan con el filtro actual.
+                        {t.history.noMatches}
                       </p>
-                      <ButtonLink href="/" size="sm">
-                        Nueva partida
+                      <ButtonLink href={localeHomePath(locale)} size="sm">
+                        {t.history.newMatch}
                       </ButtonLink>
                     </div>
                   </TableCell>
@@ -206,6 +210,7 @@ export function UndoDeleteAlert({
   undoLabel: string | null;
   onUndoDelete: () => void;
 }) {
+  const t = useMessages();
   if (!undoLabel) {
     return null;
   }
@@ -213,9 +218,9 @@ export function UndoDeleteAlert({
   return (
     <Alert>
       <AlertDescription>
-        Partida {undoLabel} eliminada.{' '}
+        {t.history.deletedBanner(undoLabel)}{' '}
         <Button variant="outline" size="sm" onClick={onUndoDelete}>
-          Deshacer
+          {t.history.undo}
         </Button>
       </AlertDescription>
     </Alert>

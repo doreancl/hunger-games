@@ -95,6 +95,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
                 function gtag(){window.dataLayer.push(arguments);}
                 window.gtag = gtag;
                 gtag('js', new Date());
+                gtag('set', { site_language: (function(){var p=location.pathname.split('/')[1];if(p==='en'||p==='pt')return p;if(location.pathname==='/')return 'es';var m=document.cookie.match(/(?:^|; )hg_locale=(es|en|pt)/);return m?m[1]:'es';})() });
                 gtag('config', '${googleAnalyticsId}', { send_page_view: true });
               `}
             </Script>
