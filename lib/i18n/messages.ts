@@ -130,7 +130,7 @@ const es = {
     themeAria: 'Selector global de tema'
   },
   home: {
-    h1Setup: 'Juegos del Hambre Simulador',
+    h1Setup: 'Simulador de Los Juegos del Hambre',
     h1Runtime: 'Hunger Games Simulator',
     intro:
       'Simulador de Los Juegos del Hambre online en español para crear un juego de supervivencia con roster editable, nombres personalizados, personajes por pelicula y narracion automatica turno a turno.',
