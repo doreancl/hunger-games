@@ -228,7 +228,7 @@ test('HP-07 ignores corrupt runtime envelopes and reports unrecoverable state', 
   await page.reload();
 
   await expect(page.getByText(/Setup cargado .* Simulacion en vivo no disponible para ese id\./)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Juegos del Hambre Simulador' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Simulador de Los Juegos del Hambre' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Feed narrativo' })).toHaveCount(0);
   await expect(page.getByTestId('kpi-turn')).toHaveCount(0);
 });

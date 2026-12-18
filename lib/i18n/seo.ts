@@ -119,22 +119,51 @@ export function homeLanguageAlternates(): Record<string, string> {
   return languages;
 }
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://hunger-games.sebecode.com';
+
 type HomeSeoCopy = {
+  /** Search result title: keep it under ~60 chars and lead with the main query. */
   title: string;
+  /** Search result snippet: 120-158 chars, with a hook. */
   description: string;
-  ogDescription: string;
   siteName: string;
+  /** Big line of the share image. */
+  ogHeading: string;
+  /** Small line above the heading in the share image. */
+  ogTagline: string;
   keywords: string[];
 };
 
-const HOME_SEO: Record<Exclude<Locale, 'es'>, HomeSeoCopy> = {
-  en: {
-    title: 'Hunger Games Simulator – Free online with custom tributes',
+// Titles match the top Search Console queries per language
+// (es: "simulador de los juegos del hambre ... online / en español").
+export const HOME_SEO: Record<Locale, HomeSeoCopy> = {
+  es: {
+    title: 'Simulador de Los Juegos del Hambre online gratis en español',
     description:
-      'Free online Hunger Games simulator: create a survival game, edit tributes, generate a random roster and watch the arena turn by turn.',
-    ogDescription:
-      'Create Hunger Games matches with an editable roster, custom names and turn-by-turn narration.',
+      'Juega gratis y sin registro: arma tus Juegos del Hambre con tus amigos o con personajes de Harry Potter, Marvel y Star Wars, y mira quién sobrevive.',
+    siteName: 'Simulador Juegos del Hambre',
+    ogHeading: 'Simulador de Los Juegos del Hambre',
+    ogTagline: 'GRATIS · ONLINE · EN ESPAÑOL',
+    keywords: [
+      'simulador de los juegos del hambre',
+      'juegos del hambre simulador',
+      'los juegos del hambre simulador',
+      'simulador juegos del hambre',
+      'simulador los juegos del hambre',
+      'juegos del hambre online simulador',
+      'juegos del hambre juego simulador',
+      'juego del hambre simulador',
+      'hunger games simulator español',
+      'simulador hunger games'
+    ]
+  },
+  en: {
+    title: 'Hunger Games Simulator: Free Online',
+    description:
+      'Free, no sign-up: put your friends or Harry Potter, Marvel and Star Wars characters in the arena and watch who survives, turn by turn.',
     siteName: 'Hunger Games Simulator',
+    ogHeading: 'Hunger Games Simulator',
+    ogTagline: 'FREE · ONLINE · NO SIGN-UP',
     keywords: [
       'hunger games simulator',
       'hunger games simulator online',
@@ -147,10 +176,10 @@ const HOME_SEO: Record<Exclude<Locale, 'es'>, HomeSeoCopy> = {
   pt: {
     title: 'Simulador de Jogos Vorazes online grátis em português',
     description:
-      'Simulador de Jogos Vorazes online em português: crie um jogo de sobrevivência, edite tributos, gere um elenco aleatório e acompanhe a arena turno a turno.',
-    ogDescription:
-      'Crie partidas de Jogos Vorazes com elenco editável, nomes personalizados e narração turno a turno.',
+      'Grátis e sem cadastro: coloque seus amigos ou personagens de Harry Potter, Marvel e Star Wars na arena e veja quem sobrevive, turno a turno.',
     siteName: 'Simulador de Jogos Vorazes',
+    ogHeading: 'Simulador de Jogos Vorazes',
+    ogTagline: 'GRÁTIS · ONLINE · EM PORTUGUÊS',
     keywords: [
       'simulador jogos vorazes',
       'simulador de jogos vorazes',
@@ -162,7 +191,7 @@ const HOME_SEO: Record<Exclude<Locale, 'es'>, HomeSeoCopy> = {
   }
 };
 
-export function buildLocalizedHomeMetadata(locale: Exclude<Locale, 'es'>): Metadata {
+export function buildLocalizedHomeMetadata(locale: Locale): Metadata {
   const copy = HOME_SEO[locale];
   const path = localeHomePath(locale);
   return {
@@ -172,13 +201,46 @@ export function buildLocalizedHomeMetadata(locale: Exclude<Locale, 'es'>): Metad
     alternates: { canonical: path, languages: homeLanguageAlternates() },
     openGraph: {
       title: copy.title,
-      description: copy.ogDescription,
+      description: copy.description,
       url: path,
       siteName: copy.siteName,
       locale: OG_LOCALE[locale],
       alternateLocale: LOCALES.filter((other) => other !== locale).map((other) => OG_LOCALE[other]),
       type: 'website'
     },
-    twitter: { card: 'summary', title: copy.title, description: copy.ogDescription }
+    twitter: { card: 'summary_large_image', title: copy.title, description: copy.description }
+  };
+}
+
+/** Free web game, per language. No aggregateRating: Google penalizes ratings without real reviews. */
+export function buildWebApplicationStructuredData(locale: Locale) {
+  const copy = HOME_SEO[locale];
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: copy.siteName,
+    url: `${SITE_URL}${localeHomePath(locale)}`,
+    description: copy.description,
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'Web',
+    browserRequirements: 'Requires JavaScript',
+    inLanguage: HREFLANG[locale],
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
+  };
+}
+
+/**
+ * Site name for Google's results. Google reads it from the domain's home page only,
+ * so it is emitted on the root (Spanish) home.
+ */
+export function buildWebSiteStructuredData() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: HOME_SEO[ROOT_LOCALE].siteName,
+    alternateName: ['Simulador de Los Juegos del Hambre', 'Juegos del Hambre Simulador'],
+    url: `${SITE_URL}/`,
+    inLanguage: HREFLANG[ROOT_LOCALE]
   };
 }

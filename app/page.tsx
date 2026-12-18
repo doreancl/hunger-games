@@ -1,13 +1,8 @@
 import type { Metadata } from 'next';
 import { LocalizedHome } from '@/app/_home/localized-home';
-import { homeLanguageAlternates } from '@/lib/i18n/seo';
+import { buildLocalizedHomeMetadata } from '@/lib/i18n/seo';
 
-export const metadata: Metadata = {
-  alternates: {
-    canonical: '/',
-    languages: homeLanguageAlternates()
-  }
-};
+export const metadata: Metadata = buildLocalizedHomeMetadata('es');
 
 type HomeProps = {
   searchParams: Promise<{
