@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pause, Play, Save, Share2 } from 'lucide-react';
+import { Pause, Play, Save, Share2, X } from 'lucide-react';
 import {
   createLocalMatchFromSetup,
   getSetupValidation,
@@ -183,6 +183,8 @@ function buildRuntimeFromSnapshot(
     feed: feedFromSnapshot(state)
   };
 }
+
+const INFO_MESSAGE_TIMEOUT_MS = 6000;
 
 export function MatchStudioPage({
   sessionMatchId = null,
@@ -455,6 +457,14 @@ export function MatchStudioPage({
   }, [resetSetupToDefaults]);
 
   useEffect(() => {
+    if (!infoMessage) {
+      return;
+    }
+    const timeoutId = window.setTimeout(() => setInfoMessage(null), INFO_MESSAGE_TIMEOUT_MS);
+    return () => window.clearTimeout(timeoutId);
+  }, [infoMessage]);
+
+  useEffect(() => {
     setHasHydrated(true);
   }, []);
 
@@ -681,9 +691,12 @@ export function MatchStudioPage({
 
     const generatedId = createBrowserUuid() ?? `${Date.now()}`;
     const characterId = `custom-${generatedId.slice(0, 8)}`;
+    // Prefill a placeholder name so every click visibly adds a row; the preview selects the
+    // text so typing replaces it.
+    const defaultName = t.roster.defaultName(selectedCharacters.length + 1);
     setRosterNameOverrides((current) => ({
       ...current,
-      [characterId]: ''
+      [characterId]: defaultName
     }));
     setNewRosterCharacterId(characterId);
     setSelectedCharacters((previous) =>
@@ -1867,9 +1880,25 @@ export function MatchStudioPage({
         </div>
 
         {infoMessage ? (
-          <p className="mt-2.5 font-semibold text-muted-foreground" data-testid="info-message">
-            {infoMessage}
-          </p>
+          // Fixed to the viewport: at the end of a long page (runtime on mobile) the notice was
+          // off-screen, so buttons like "Guardar snapshot" looked like they did nothing.
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-lg"
+          >
+            <p className="m-0 flex-1" data-testid="info-message">
+              {infoMessage}
+            </p>
+            <button
+              type="button"
+              className="text-muted-foreground hover:text-foreground"
+              aria-label={t.notices.dismiss}
+              onClick={() => setInfoMessage(null)}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         ) : null}
 
         {!runtime ? (
