@@ -375,3 +375,23 @@ export function relationToneKey(score: number): RelationToneKey {
   }
   return 'neutral';
 }
+
+/** PostHog experiment flag for the rage-click fixes (roster "Añadir" + fixed notices). */
+export const RAGE_CLICK_FIXES_EXPERIMENT_FLAG = 'hg-rage-click-fixes';
+
+/** Only the experiment's `test` variant gets the fixes; control, no flag or no PostHog keep today's UI. */
+export function isRageClickFixesEnabled(variant: string | null): boolean {
+  return variant === 'test';
+}
+
+/**
+ * Name for a row added with "Añadir". With the fixes, every row starts as "Tributo N" so each
+ * click visibly adds a row; otherwise it starts blank (one pending blank row at a time).
+ */
+export function newRosterRowName(
+  fixesEnabled: boolean,
+  position: number,
+  defaultName: (position: number) => string
+): string {
+  return fixesEnabled ? defaultName(position) : '';
+}

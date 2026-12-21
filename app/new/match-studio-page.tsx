@@ -53,7 +53,10 @@ import {
   sessionToneBadgeVariant,
   waitMs,
   type PlaybackSpeed,
-  type TransitionOverlayState
+  type TransitionOverlayState,
+  RAGE_CLICK_FIXES_EXPERIMENT_FLAG,
+  isRageClickFixesEnabled,
+  newRosterRowName
 } from './match-studio-logic';
 import { useRosterSelection } from './use-roster-selection';
 import { CatalogSelection } from './components/catalog-selection';
@@ -219,6 +222,8 @@ export function MatchStudioPage({
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [hasHydrated, setHasHydrated] = useState(false);
   const [hasLoadedLocalState, setHasLoadedLocalState] = useState(false);
+  const [rageClickFixesVariant, setRageClickFixesVariant] = useState<string | null>(null);
+  const rageClickFixesEnabled = isRageClickFixesEnabled(rageClickFixesVariant);
   const [isBusy, setIsBusy] = useState(false);
   const [latestFeedEventId, setLatestFeedEventId] = useState<string | null>(null);
   const [hasAutoResumed, setHasAutoResumed] = useState(false);
@@ -461,12 +466,28 @@ export function MatchStudioPage({
   }, [resetSetupToDefaults]);
 
   useEffect(() => {
-    if (!infoMessage) {
+    if (!hasHydrated) {
+      return;
+    }
+    // Both changes (roster "Añadir" and notices) live on this page, so exposure is on load.
+    let isActive = true;
+    void getExperimentVariant(RAGE_CLICK_FIXES_EXPERIMENT_FLAG).then((variant) => {
+      if (isActive) {
+        setRageClickFixesVariant(variant);
+      }
+    });
+    return () => {
+      isActive = false;
+    };
+  }, [hasHydrated]);
+
+  useEffect(() => {
+    if (!infoMessage || !rageClickFixesEnabled) {
       return;
     }
     const timeoutId = window.setTimeout(() => setInfoMessage(null), INFO_MESSAGE_TIMEOUT_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [infoMessage]);
+  }, [infoMessage, rageClickFixesEnabled]);
 
   useEffect(() => {
     setHasHydrated(true);
@@ -695,9 +716,13 @@ export function MatchStudioPage({
 
     const generatedId = createBrowserUuid() ?? `${Date.now()}`;
     const characterId = `custom-${generatedId.slice(0, 8)}`;
-    // Prefill a placeholder name so every click visibly adds a row; the preview selects the
-    // text so typing replaces it.
-    const defaultName = t.roster.defaultName(selectedCharacters.length + 1);
+    // Experiment variant: prefill "Tributo N" so every click visibly adds a row (the preview
+    // selects the text so typing replaces it). Control keeps a blank row.
+    const defaultName = newRosterRowName(
+      rageClickFixesEnabled,
+      selectedCharacters.length + 1,
+      t.roster.defaultName
+    );
     setRosterNameOverrides((current) => ({
       ...current,
       [characterId]: defaultName
@@ -1907,7 +1932,13 @@ export function MatchStudioPage({
           ) : null}
         </div>
 
-        {infoMessage ? (
+        {infoMessage && !rageClickFixesEnabled ? (
+          <p className="mt-2.5 font-semibold text-muted-foreground" data-testid="info-message">
+            {infoMessage}
+          </p>
+        ) : null}
+
+        {infoMessage && rageClickFixesEnabled ? (
           // Fixed to the viewport: at the end of a long page (runtime on mobile) the notice was
           // off-screen, so buttons like "Guardar snapshot" looked like they did nothing.
           <div

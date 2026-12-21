@@ -277,7 +277,7 @@ test('HP-08 advances through POST /api/matches/:id/turns/advance', async ({ page
   }
 });
 
-test('HP-09 each "Añadir" click adds a named tribute ready to rename', async ({ page }) => {
+test('HP-09 control: repeated "Añadir" clicks keep one blank row and Enter adds the next tribute', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
 
@@ -287,17 +287,15 @@ test('HP-09 each "Añadir" click adds a named tribute ready to rename', async ({
   await addButton.click();
   await addButton.click();
   await addButton.click();
-  await expect(nameInputs).toHaveCount(3);
-  await expect(nameInputs.nth(2)).toHaveValue('Tributo 3');
-  await expect(nameInputs.nth(2)).toBeFocused();
+  await expect(nameInputs).toHaveCount(1);
+  await expect(page.getByPlaceholder('Nombre del tributo')).toBeFocused();
 
-  // The prefilled name is selected, so typing replaces it.
   await page.keyboard.type('Katniss');
-  await expect(nameInputs.nth(2)).toHaveValue('Katniss');
   await page.keyboard.press('Enter');
-  await expect(nameInputs).toHaveCount(4);
   await page.keyboard.type('Peeta');
-  await expect(nameInputs.nth(3)).toHaveValue('Peeta');
+  await addButton.click();
+  await expect(nameInputs).toHaveCount(3);
+  await expect(page.getByPlaceholder('Nombre del tributo')).toBeFocused();
 });
 
 // Headless Chromium identifies itself as HeadlessChrome, which the middleware treats as a bot.
