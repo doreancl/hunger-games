@@ -42,3 +42,45 @@ export function loadPostHog(): Promise<PostHog | null> {
 
   return posthogPromise;
 }
+
+/**
+ * Resolves the experiment variant for `flagKey` once flags have loaded, or null when
+ * PostHog is off or flags do not arrive in time. Reading the flag sends the exposure,
+ * so call it only where the person sees the change. `shouldRead` is checked when flags
+ * arrive: return false to skip the read (and the exposure) if the moment has passed.
+ */
+export function getExperimentVariant(
+  flagKey: string,
+  shouldRead: () => boolean = () => true,
+  timeoutMs = 3000
+): Promise<string | null> {
+  return loadPostHog().then(
+    (posthog) =>
+      new Promise<string | null>((resolve) => {
+        if (!posthog) {
+          resolve(null);
+          return;
+        }
+
+        let settled = false;
+        const timeoutId = window.setTimeout(() => {
+          settled = true;
+          resolve(null);
+        }, timeoutMs);
+
+        posthog.onFeatureFlags(() => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          window.clearTimeout(timeoutId);
+          if (!shouldRead()) {
+            resolve(null);
+            return;
+          }
+          const value = posthog.getFeatureFlag(flagKey);
+          resolve(typeof value === 'string' ? value : null);
+        });
+      })
+  );
+}
