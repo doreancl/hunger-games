@@ -26,6 +26,7 @@ export type UseRosterSelectionResult = {
   isCatalogEmpty: boolean;
   selectableCharacterIdSet: Set<string>;
   onSelectFranchise: (franchiseId: string) => void;
+  presetFranchise: (franchiseId: string) => boolean;
   toggleMovie: (movieId: string) => void;
   generateRosterFromSelection: () => string[];
   toggleCharacter: (characterId: string) => void;
@@ -136,6 +137,22 @@ export function useRosterSelection({
     setSelectedCharacters([]);
   }, [setSelectedCharacters]);
 
+  // Selects a franchise with every movie and its full roster, ready to start.
+  const presetFranchise = useCallback((franchiseId: string) => {
+    const movieIds = listFranchiseMovies(catalogResult.catalog, franchiseId).map(
+      (movie) => movie.movie_id
+    );
+    const roster = buildRosterFromMovieSelection(catalogResult.catalog, franchiseId, movieIds);
+    if (roster.length === 0) {
+      return false;
+    }
+
+    setSelectedFranchiseId(franchiseId);
+    setSelectedMovieIds(movieIds);
+    setSelectedCharacters(roster);
+    return true;
+  }, [catalogResult.catalog, setSelectedCharacters]);
+
   const toggleMovie = useCallback((movieId: string) => {
     setSelectedMovieIds((previous) => {
       if (previous.includes(movieId)) {
@@ -220,6 +237,7 @@ export function useRosterSelection({
     isCatalogEmpty,
     selectableCharacterIdSet,
     onSelectFranchise,
+    presetFranchise,
     toggleMovie,
     generateRosterFromSelection,
     toggleCharacter,

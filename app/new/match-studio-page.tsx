@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, Save, Share2, X } from 'lucide-react';
 import {
   createLocalMatchFromSetup,
@@ -67,6 +67,7 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { captureProductEvent } from '@/lib/product-analytics';
+import { getExperimentVariant } from '@/lib/posthog-client';
 import { useLocale, useMessages } from '@/lib/i18n/client';
 import { localeHomePath } from '@/lib/i18n/config';
 import { HOME_FAQ_BY_LOCALE } from '@/lib/i18n/seo';
@@ -185,6 +186,8 @@ function buildRuntimeFromSnapshot(
 }
 
 const INFO_MESSAGE_TIMEOUT_MS = 6000;
+const PRESET_ROSTER_EXPERIMENT_FLAG = 'hg-home-preset-roster';
+const PRESET_ROSTER_FRANCHISE_ID = 'thg';
 
 export function MatchStudioPage({
   sessionMatchId = null,
@@ -238,6 +241,7 @@ export function MatchStudioPage({
     hasEmptySelectionState,
     isCatalogEmpty,
     onSelectFranchise,
+    presetFranchise,
     toggleMovie,
     toggleCharacter,
     toggleAllCharacters,
@@ -960,6 +964,30 @@ export function MatchStudioPage({
   useEffect(() => {
     setHasAutoResumed(false);
   }, [sessionMatchId]);
+
+  // A/B test (PostHog experiment `hg-home-preset-roster`): the `test` variant opens the
+  // setup with a ready-to-start roster. Only people on an untouched new-match setup are
+  // enrolled, and the flag is read only then, so both variants count the same audience.
+  const isSetupPristine =
+    !isSessionView && !prefillMatchId && runtime === null && isScratchMode && selectedCharacters.length === 0;
+  const isSetupPristineRef = useRef(isSetupPristine);
+  isSetupPristineRef.current = isSetupPristine;
+  const [hasCheckedPresetExperiment, setHasCheckedPresetExperiment] = useState(false);
+
+  useEffect(() => {
+    if (!hasHydrated || !hasLoadedLocalState || hasCheckedPresetExperiment || !isSetupPristine) {
+      return;
+    }
+
+    setHasCheckedPresetExperiment(true);
+    void getExperimentVariant(PRESET_ROSTER_EXPERIMENT_FLAG, () => isSetupPristineRef.current).then(
+      (variant) => {
+        if (variant === 'test' && isSetupPristineRef.current && presetFranchise(PRESET_ROSTER_FRANCHISE_ID)) {
+          setIsScratchMode(false);
+        }
+      }
+    );
+  }, [hasCheckedPresetExperiment, hasHydrated, hasLoadedLocalState, isSetupPristine, presetFranchise]);
 
   useEffect(() => {
     setHasAutoPrefilled(false);
