@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play, Save, Share2 } from 'lucide-react';
+import { Pause, Play, Save, Share2, X } from 'lucide-react';
 import {
   createLocalMatchFromSetup,
   getSetupValidation,
@@ -53,7 +53,10 @@ import {
   sessionToneBadgeVariant,
   waitMs,
   type PlaybackSpeed,
-  type TransitionOverlayState
+  type TransitionOverlayState,
+  RAGE_CLICK_FIXES_EXPERIMENT_FLAG,
+  isRageClickFixesEnabled,
+  newRosterRowName
 } from './match-studio-logic';
 import { useRosterSelection } from './use-roster-selection';
 import { CatalogSelection } from './components/catalog-selection';
@@ -185,6 +188,7 @@ function buildRuntimeFromSnapshot(
   };
 }
 
+const INFO_MESSAGE_TIMEOUT_MS = 6000;
 const PRESET_ROSTER_EXPERIMENT_FLAG = 'hg-home-preset-roster';
 const PRESET_ROSTER_FRANCHISE_ID = 'thg';
 
@@ -218,6 +222,8 @@ export function MatchStudioPage({
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [hasHydrated, setHasHydrated] = useState(false);
   const [hasLoadedLocalState, setHasLoadedLocalState] = useState(false);
+  const [rageClickFixesVariant, setRageClickFixesVariant] = useState<string | null>(null);
+  const rageClickFixesEnabled = isRageClickFixesEnabled(rageClickFixesVariant);
   const [isBusy, setIsBusy] = useState(false);
   const [latestFeedEventId, setLatestFeedEventId] = useState<string | null>(null);
   const [hasAutoResumed, setHasAutoResumed] = useState(false);
@@ -460,6 +466,30 @@ export function MatchStudioPage({
   }, [resetSetupToDefaults]);
 
   useEffect(() => {
+    if (!hasHydrated) {
+      return;
+    }
+    // Both changes (roster "Añadir" and notices) live on this page, so exposure is on load.
+    let isActive = true;
+    void getExperimentVariant(RAGE_CLICK_FIXES_EXPERIMENT_FLAG).then((variant) => {
+      if (isActive) {
+        setRageClickFixesVariant(variant);
+      }
+    });
+    return () => {
+      isActive = false;
+    };
+  }, [hasHydrated]);
+
+  useEffect(() => {
+    if (!infoMessage || !rageClickFixesEnabled) {
+      return;
+    }
+    const timeoutId = window.setTimeout(() => setInfoMessage(null), INFO_MESSAGE_TIMEOUT_MS);
+    return () => window.clearTimeout(timeoutId);
+  }, [infoMessage, rageClickFixesEnabled]);
+
+  useEffect(() => {
     setHasHydrated(true);
   }, []);
 
@@ -686,9 +716,16 @@ export function MatchStudioPage({
 
     const generatedId = createBrowserUuid() ?? `${Date.now()}`;
     const characterId = `custom-${generatedId.slice(0, 8)}`;
+    // Experiment variant: prefill "Tributo N" so every click visibly adds a row (the preview
+    // selects the text so typing replaces it). Control keeps a blank row.
+    const defaultName = newRosterRowName(
+      rageClickFixesEnabled,
+      selectedCharacters.length + 1,
+      t.roster.defaultName
+    );
     setRosterNameOverrides((current) => ({
       ...current,
-      [characterId]: ''
+      [characterId]: defaultName
     }));
     setNewRosterCharacterId(characterId);
     setSelectedCharacters((previous) =>
@@ -1895,10 +1932,32 @@ export function MatchStudioPage({
           ) : null}
         </div>
 
-        {infoMessage ? (
+        {infoMessage && !rageClickFixesEnabled ? (
           <p className="mt-2.5 font-semibold text-muted-foreground" data-testid="info-message">
             {infoMessage}
           </p>
+        ) : null}
+
+        {infoMessage && rageClickFixesEnabled ? (
+          // Fixed to the viewport: at the end of a long page (runtime on mobile) the notice was
+          // off-screen, so buttons like "Guardar snapshot" looked like they did nothing.
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-lg"
+          >
+            <p className="m-0 flex-1" data-testid="info-message">
+              {infoMessage}
+            </p>
+            <button
+              type="button"
+              className="text-muted-foreground hover:text-foreground"
+              aria-label={t.notices.dismiss}
+              onClick={() => setInfoMessage(null)}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         ) : null}
 
         {!runtime ? (

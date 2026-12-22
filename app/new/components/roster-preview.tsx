@@ -89,6 +89,7 @@ export function RosterPreview(props: RosterPreviewProps) {
     }
 
     newCharacterInputRef.current?.focus();
+    newCharacterInputRef.current?.select();
   }, [newRosterCharacterId]);
 
   function rosterRow(args: {
