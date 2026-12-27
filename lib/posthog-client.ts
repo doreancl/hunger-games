@@ -44,41 +44,6 @@ export function loadPostHog(): Promise<PostHog | null> {
 }
 
 /**
- * Resolves the value of `flagKey` once flags have loaded, or undefined when PostHog is off
- * or flags do not arrive in time. `shouldRead` is checked when flags arrive.
- */
-function readFeatureFlag(
-  flagKey: string,
-  shouldRead: () => boolean,
-  timeoutMs: number
-): Promise<string | boolean | undefined> {
-  return loadPostHog().then(
-    (posthog) =>
-      new Promise<string | boolean | undefined>((resolve) => {
-        if (!posthog) {
-          resolve(undefined);
-          return;
-        }
-
-        let settled = false;
-        const timeoutId = window.setTimeout(() => {
-          settled = true;
-          resolve(undefined);
-        }, timeoutMs);
-
-        posthog.onFeatureFlags(() => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          window.clearTimeout(timeoutId);
-          resolve(shouldRead() ? posthog.getFeatureFlag(flagKey) : undefined);
-        });
-      })
-  );
-}
-
-/**
  * Resolves the experiment variant for `flagKey` once flags have loaded, or null when
  * PostHog is off or flags do not arrive in time. Reading the flag sends the exposure,
  * so call it only where the person sees the change. `shouldRead` is checked when flags
@@ -89,12 +54,33 @@ export function getExperimentVariant(
   shouldRead: () => boolean = () => true,
   timeoutMs = 3000
 ): Promise<string | null> {
-  return readFeatureFlag(flagKey, shouldRead, timeoutMs).then((value) =>
-    typeof value === 'string' ? value : null
-  );
-}
+  return loadPostHog().then(
+    (posthog) =>
+      new Promise<string | null>((resolve) => {
+        if (!posthog) {
+          resolve(null);
+          return;
+        }
 
-/** Whether the on/off flag `flagKey` is on. False when PostHog is off or flags do not arrive in time. */
-export function isFeatureFlagEnabled(flagKey: string, timeoutMs = 3000): Promise<boolean> {
-  return readFeatureFlag(flagKey, () => true, timeoutMs).then((value) => value === true);
+        let settled = false;
+        const timeoutId = window.setTimeout(() => {
+          settled = true;
+          resolve(null);
+        }, timeoutMs);
+
+        posthog.onFeatureFlags(() => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          window.clearTimeout(timeoutId);
+          if (!shouldRead()) {
+            resolve(null);
+            return;
+          }
+          const value = posthog.getFeatureFlag(flagKey);
+          resolve(typeof value === 'string' ? value : null);
+        });
+      })
+  );
 }

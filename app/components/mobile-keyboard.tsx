@@ -1,13 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import {
-  MOBILE_INPUT_ZOOM_FIX_ATTRIBUTE,
-  MOBILE_INPUT_ZOOM_FIX_FLAG,
-  mobileInputZoomFixOverride,
-  scrollDeltaToReveal
-} from '@/lib/mobile-input-zoom';
-import { isFeatureFlagEnabled } from '@/lib/posthog-client';
+import { scrollDeltaToReveal } from '@/lib/mobile-keyboard';
 
 /** The keyboard finishes opening within this time; later resizes are the person's own scrolling. */
 const KEYBOARD_OPENING_MS = 1000;
@@ -18,7 +12,7 @@ const KEYBOARD_OPENING_MS = 1000;
  */
 function keepFocusedFieldVisible(): () => void {
   const viewport = window.visualViewport;
-  if (!viewport || !window.matchMedia('(pointer: coarse)').matches) {
+  if (!viewport) {
     return () => {};
   }
 
@@ -73,29 +67,14 @@ function closeKeyboardOnOutsideTap(): () => void {
   return () => document.removeEventListener('click', onClick);
 }
 
-/** Turns the mobile input focus fixes on for the whole site when their feature flag is on. */
-export function MobileInputZoomFix() {
+/** Site-wide behavior for typing with an on-screen keyboard, on touch devices only. Renders nothing. */
+export function MobileKeyboard() {
   useEffect(() => {
-    let isCancelled = false;
-    let cleanups: Array<() => void> = [];
-    const override = mobileInputZoomFixOverride(window.location.search);
-    const resolved =
-      override === null ? isFeatureFlagEnabled(MOBILE_INPUT_ZOOM_FIX_FLAG) : Promise.resolve(override);
-
-    void resolved.then((isEnabled) => {
-      if (isCancelled) {
-        return;
-      }
-      document.documentElement.toggleAttribute(MOBILE_INPUT_ZOOM_FIX_ATTRIBUTE, isEnabled);
-      if (isEnabled) {
-        cleanups = [keepFocusedFieldVisible(), closeKeyboardOnOutsideTap()];
-      }
-    });
-
-    return () => {
-      isCancelled = true;
-      cleanups.forEach((cleanup) => cleanup());
-    };
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      return;
+    }
+    const cleanups = [keepFocusedFieldVisible(), closeKeyboardOnOutsideTap()];
+    return () => cleanups.forEach((cleanup) => cleanup());
   }, []);
 
   return null;

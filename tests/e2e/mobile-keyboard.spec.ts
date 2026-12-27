@@ -8,22 +8,14 @@ async function controlFontSizes(page: Page) {
     .evaluateAll((controls) => controls.map((control) => parseFloat(getComputedStyle(control).fontSize)));
 }
 
-test('mobile input zoom fix: controls reach 16px so iOS does not zoom on focus', async ({ page }) => {
-  await page.goto('/?hg-mobile-input-zoom-fix=on');
-  await expect(page.locator('html')).toHaveAttribute('data-mobile-input-zoom-fix', '');
+test('mobile keyboard: controls reach 16px so iOS does not zoom on focus', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Mostrar opciones avanzadas' }).click();
 
   const sizes = await controlFontSizes(page);
   expect(sizes.length).toBeGreaterThan(3);
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
-});
-
-test('mobile input zoom fix: off by default, sizes stay as they are', async ({ page }) => {
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
-
-  await expect(page.locator('html')).not.toHaveAttribute('data-mobile-input-zoom-fix');
-  expect(Math.min(...(await controlFontSizes(page)))).toBeLessThan(16);
 });
 
 const KEYBOARD_OPEN_HEIGHT = 400;
@@ -47,9 +39,9 @@ async function addTributeBehindKeyboard(page: Page) {
   return field;
 }
 
-test('mobile input zoom fix: "Añadir" keeps the new row above the keyboard', async ({ page }) => {
-  await page.goto('/?hg-mobile-input-zoom-fix=on');
-  await expect(page.locator('html')).toHaveAttribute('data-mobile-input-zoom-fix', '');
+test('mobile keyboard: "Añadir" keeps the new row above the keyboard', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
 
   const field = await addTributeBehindKeyboard(page);
   await expect
@@ -58,21 +50,11 @@ test('mobile input zoom fix: "Añadir" keeps the new row above the keyboard', as
   expect(await field.evaluate((input) => input.getBoundingClientRect().top)).toBeGreaterThan(0);
 });
 
-test('mobile input zoom fix: off, the page does not scroll by itself', async ({ page }) => {
-  await page.goto('/?hg-mobile-input-zoom-fix=off');
-  await page.waitForLoadState('networkidle');
-
-  const field = await addTributeBehindKeyboard(page);
-  expect(await field.evaluate((input) => input.getBoundingClientRect().bottom)).toBeGreaterThan(
-    KEYBOARD_OPEN_HEIGHT
-  );
-});
-
-test('mobile input zoom fix: "Listo" or a tap outside closes the keyboard and keeps the name', async ({
+test('mobile keyboard: "Listo" or a tap outside closes the keyboard and keeps the name', async ({
   page
 }) => {
-  await page.goto('/?hg-mobile-input-zoom-fix=on');
-  await expect(page.locator('html')).toHaveAttribute('data-mobile-input-zoom-fix', '');
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Añadir' }).click();
   await page.getByPlaceholder('Nombre del tributo').fill('Sebastian');
 
@@ -87,12 +69,4 @@ test('mobile input zoom fix: "Listo" or a tap outside closes the keyboard and ke
   await expect(done).toBeVisible();
   await page.getByRole('heading', { name: 'Setup de partida' }).tap();
   await expect(name).not.toBeFocused();
-});
-
-test('mobile input zoom fix: off, there is no "Listo" button', async ({ page }) => {
-  await page.goto('/?hg-mobile-input-zoom-fix=off');
-  await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Añadir' }).click();
-  await expect(page.getByPlaceholder('Nombre del tributo')).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Listo: cerrar teclado' })).toBeHidden();
 });
