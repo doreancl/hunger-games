@@ -4,6 +4,7 @@ import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { AgentationDevtools } from '@/app/components/agentation-devtools';
+import { MobileKeyboard } from '@/app/components/mobile-keyboard';
 import { ThemeFooter, ThemeHeader } from '@/app/components/theme-header';
 import { DEFAULT_LOBBY_THEME } from '@/lib/lobby-theme';
 import { HOME_SEO } from '@/lib/i18n/seo';
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <Script id="init-lobby-theme" strategy="beforeInteractive">
           {`(function(){try{const key='hg_lobby_theme';const raw=localStorage.getItem(key);const fallback='eng-runbook';const valid=['neon-future','retro-pixel','apple-bubbles','graphite-sport','forest-editorial','eng-runbook'];const themeValue=valid.includes(raw)?raw:fallback;document.documentElement.setAttribute('data-lobby-theme',themeValue);}catch(_e){document.documentElement.setAttribute('data-lobby-theme','eng-runbook');}})();`}
         </Script>
+        <MobileKeyboard />
         <ThemeHeader />
         {children}
         <ThemeFooter />

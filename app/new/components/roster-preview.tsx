@@ -150,6 +150,20 @@ export function RosterPreview(props: RosterPreviewProps) {
           }}
           className="h-6 min-w-0 !border-0 !bg-transparent px-1 py-0 font-mono text-[12.5px] text-foreground !shadow-none focus-visible:ring-1"
         />
+        {/* Shown only while the name is being edited on touch devices (see theme.css). */}
+        <span className="close-keyboard">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={t.roster.closeKeyboardAria}
+            // Keep the name focused until the click: blurring earlier hides this button mid-tap.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => (document.activeElement as HTMLElement | null)?.blur()}
+          >
+            {t.roster.closeKeyboard}
+          </Button>
+        </span>
         {args.selected ? (
           <Button
             type="button"

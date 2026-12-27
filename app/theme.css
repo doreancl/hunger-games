@@ -300,3 +300,23 @@ html[data-lobby-theme='eng-runbook'] .bg-background {
 html[data-lobby-theme='eng-runbook'] .text-muted-foreground {
   color: #8b94ad;
 }
+
+.close-keyboard {
+  display: none;
+}
+
+/*
+ * iOS zooms the page in when a focused control has text under 16px, and does not zoom back out.
+ * `!important` outranks the per-theme and per-control text sizes.
+ */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  input:focus + .close-keyboard {
+    display: block;
+  }
+}
