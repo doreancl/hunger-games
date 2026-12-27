@@ -301,6 +301,10 @@ html[data-lobby-theme='eng-runbook'] .text-muted-foreground {
   color: #8b94ad;
 }
 
+.close-keyboard {
+  display: none;
+}
+
 /*
  * iOS zooms the page in when a focused control has text under 16px, and does not zoom back out.
  * Behind the `hg-mobile-input-zoom-fix` flag (see lib/mobile-input-zoom.ts). The theme attribute
@@ -311,5 +315,9 @@ html[data-lobby-theme='eng-runbook'] .text-muted-foreground {
   html[data-lobby-theme][data-mobile-input-zoom-fix] select,
   html[data-lobby-theme][data-mobile-input-zoom-fix] textarea {
     font-size: 16px;
+  }
+
+  html[data-mobile-input-zoom-fix] input:focus + .close-keyboard {
+    display: block;
   }
 }
