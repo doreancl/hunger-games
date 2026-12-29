@@ -233,6 +233,28 @@ test('HP-07 ignores corrupt runtime envelopes and reports unrecoverable state', 
   await expect(page.getByTestId('kpi-turn')).toHaveCount(0);
 });
 
+test('HP-13 error messages use the theme error color', async ({ page }) => {
+  await page.route('**/api/feedback', (route) => route.fulfill({ status: 500, body: '{}' }));
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('button', { name: 'Help' }).click();
+  await page.locator('textarea').fill('Un mensaje de prueba suficientemente largo');
+  await page.getByRole('button', { name: 'Enviar' }).click();
+
+  const error = page.getByText('No se pudo enviar el feedback.');
+  await expect(error).toBeVisible();
+  const errorColor = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'color-mix(in srgb, var(--destructive) 100%, transparent)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(error).toHaveCSS('color', errorColor);
+});
+
 test('HP-08 advances through POST /api/matches/:id/turns/advance', async ({ page }) => {
   const analyticsRequests: { event: string | null; properties: Record<string, unknown> | null }[] = [];
   const forbiddenAnalyticsKeys = new Set(['seed', 'snapshot', 'snapshot_id', 'snapshot_content', 'roster_names']);
