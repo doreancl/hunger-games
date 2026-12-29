@@ -1357,7 +1357,7 @@ export function MatchStudioPage({
           <section className="grid gap-4">
             <div
               className={cn(
-                'grid gap-4 rounded-xl border px-6 py-[22px] md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
+                'grid gap-4 rounded-xl border px-6 py-[22px] md:grid-cols-[minmax(0,1fr)_auto] md:items-center [--destructive:#f87171]',
                 matchRunState === 'finished'
                   ? 'border-[#262b3b] bg-[#14171f]'
                   : matchRunState === 'paused'
