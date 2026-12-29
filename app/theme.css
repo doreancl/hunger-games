@@ -198,7 +198,9 @@ html[data-lobby-theme='forest-editorial'] {
   --theme-font-sans: 'Baskerville', 'Georgia', serif;
 }
 
-html[data-lobby-theme='eng-runbook'] {
+/* `.dark-panel` marks panels whose background stays dark in every theme. */
+html[data-lobby-theme='eng-runbook'],
+.dark-panel {
   --accent: #6ee7b7;
   --accent-2: #fbbf24;
   --bg: #0c0e14;
@@ -231,6 +233,7 @@ html[data-lobby-theme='eng-runbook'] {
   --secondary-foreground: var(--ink);
   --muted: #8b94ad;
   --muted-foreground: #8b94ad;
+  --destructive: var(--danger);
   --input: var(--border);
   --ring: var(--accent);
 }
