@@ -300,6 +300,25 @@ test('HP-09 each "Añadir" click adds a named tribute ready to rename', async ({
   await expect(nameInputs.nth(3)).toHaveValue('Peeta');
 });
 
+test('HP-09b removing a tribute and adding another never repeats a default name', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+
+  const nameInputs = page.getByRole('textbox', { name: /^Editar nombre/ });
+  const addButton = page.getByRole('button', { name: 'Añadir' });
+
+  await addButton.click();
+  await addButton.click();
+  await addButton.click();
+  await page.getByRole('button', { name: 'Quitar Tributo 2' }).click();
+  await addButton.click();
+
+  await expect(nameInputs).toHaveCount(3);
+  const names = await nameInputs.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  expect(new Set(names).size).toBe(3);
+  expect(names).toEqual(['Tributo 1', 'Tributo 3', 'Tributo 4']);
+});
+
 // Headless Chromium identifies itself as HeadlessChrome, which the middleware treats as a bot.
 // `next dev` normalizes 127.0.0.1 to localhost in redirects; use localhost so cookies stay on one host.
 const LANGUAGE_BASE_URL = 'http://localhost:3100';

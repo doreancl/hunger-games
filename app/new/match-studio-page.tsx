@@ -53,7 +53,8 @@ import {
   sessionToneBadgeVariant,
   waitMs,
   type PlaybackSpeed,
-  type TransitionOverlayState
+  type TransitionOverlayState,
+  nextDefaultRosterName
 } from './match-studio-logic';
 import { useRosterSelection } from './use-roster-selection';
 import { CatalogSelection } from './components/catalog-selection';
@@ -697,7 +698,10 @@ export function MatchStudioPage({
     const characterId = `custom-${generatedId.slice(0, 8)}`;
     // Prefill "Tributo N" so every click visibly adds a row; the preview selects the text so
     // typing replaces it (won A/B test hg-rage-click-fixes, 2026-12).
-    const defaultName = t.roster.defaultName(selectedCharacters.length + 1);
+    const defaultName = nextDefaultRosterName(
+      selectedCharacters.map((id) => rosterCharacterName(id)),
+      t.roster.defaultName
+    );
     setRosterNameOverrides((current) => ({
       ...current,
       [characterId]: defaultName
