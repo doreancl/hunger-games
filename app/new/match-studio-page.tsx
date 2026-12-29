@@ -56,6 +56,7 @@ import {
   type TransitionOverlayState,
   RAGE_CLICK_FIXES_EXPERIMENT_FLAG,
   isRageClickFixesEnabled,
+  previewExperimentVariant,
   newRosterRowName
 } from './match-studio-logic';
 import { useRosterSelection } from './use-roster-selection';
@@ -467,6 +468,16 @@ export function MatchStudioPage({
 
   useEffect(() => {
     if (!hasHydrated) {
+      return;
+    }
+    const previewVariant = previewExperimentVariant(
+      process.env.NEXT_PUBLIC_VERCEL_ENV,
+      window.location.search,
+      window.sessionStorage
+    );
+    if (previewVariant) {
+      // Vercel preview: no PostHog read, so nothing is exposed or counted in the experiment.
+      setRageClickFixesVariant(previewVariant);
       return;
     }
     // Both changes (roster "Añadir" and notices) live on this page, so exposure is on load.

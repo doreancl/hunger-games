@@ -395,3 +395,29 @@ export function newRosterRowName(
 ): string {
   return fixesEnabled ? defaultName(position) : '';
 }
+
+/** Query parameter that picks an experiment variant on Vercel previews: `?ab=a` (control) or `?ab=b` (test). */
+export const PREVIEW_VARIANT_PARAM = 'ab';
+const PREVIEW_VARIANT_STORAGE_KEY = 'hunger-games.preview-ab';
+
+/**
+ * On a Vercel preview (built without PostHog, so no flag ever arrives) reviewers would always
+ * see control. Previews default to `test` instead, and `?ab=a|b` picks one; the choice is kept
+ * for the browser tab. Anywhere else (production, local dev, e2e) this returns null and the
+ * real PostHog flag decides.
+ */
+export function previewExperimentVariant(
+  vercelEnv: string | undefined,
+  search: string,
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null
+): 'control' | 'test' | null {
+  if (vercelEnv !== 'preview') {
+    return null;
+  }
+  const requested = new URLSearchParams(search).get(PREVIEW_VARIANT_PARAM)?.toLowerCase();
+  if (requested === 'a' || requested === 'b') {
+    storage?.setItem(PREVIEW_VARIANT_STORAGE_KEY, requested);
+  }
+  const chosen = requested === 'a' || requested === 'b' ? requested : storage?.getItem(PREVIEW_VARIANT_STORAGE_KEY);
+  return chosen === 'a' ? 'control' : 'test';
+}
