@@ -1336,7 +1336,7 @@ export function MatchStudioPage({
           <section className="grid gap-4">
             <div
               className={cn(
-                'grid gap-4 rounded-xl border px-6 py-[22px] md:grid-cols-[minmax(0,1fr)_auto] md:items-center [--destructive:#f87171]',
+                'dark-panel grid gap-4 rounded-xl border px-6 py-[22px] text-foreground md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
                 matchRunState === 'finished'
                   ? 'border-[#262b3b] bg-[#14171f]'
                   : matchRunState === 'paused'
@@ -1494,7 +1494,7 @@ export function MatchStudioPage({
             <>
               <div
                 className={cn(
-                  'grid gap-4 rounded-xl border px-6 py-[22px] md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
+                  'dark-panel grid gap-4 rounded-xl border px-6 py-[22px] text-foreground md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
                   setupCanStart
                     ? 'border-[#164e3f] bg-[#10231d]'
                     : 'border-[#5f4a18] bg-[#211b0f]'

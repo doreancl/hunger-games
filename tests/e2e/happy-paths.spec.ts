@@ -269,6 +269,15 @@ test('HP-13 error messages use the theme error color', async ({ page }) => {
   await expect(error).toHaveCSS('color', errorColor);
 });
 
+test('HP-14 dark panels keep light text in a light theme', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    document.documentElement.dataset.lobbyTheme = 'neon-future';
+  });
+
+  await expect(page.locator('.dark-panel strong').first()).toHaveCSS('color', 'rgb(234, 236, 243)');
+});
+
 test('HP-08 advances through POST /api/matches/:id/turns/advance', async ({ page }) => {
   const analyticsRequests: { event: string | null; properties: Record<string, unknown> | null }[] = [];
   const forbiddenAnalyticsKeys = new Set(['seed', 'snapshot', 'snapshot_id', 'snapshot_content', 'roster_names']);
