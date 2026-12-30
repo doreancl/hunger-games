@@ -319,6 +319,29 @@ test('HP-09b removing a tribute and adding another never repeats a default name'
   expect(names).toEqual(['Tributo 1', 'Tributo 3', 'Tributo 4']);
 });
 
+test('HP-12 the reset roster dialog has an opaque background', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('button', { name: 'Añadir' }).click();
+  await page.keyboard.type('Katniss');
+  await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
+
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toBeVisible();
+  const panelColor = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = 'var(--panel)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  expect(panelColor).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(dialog).toHaveCSS('background-color', panelColor);
+});
+
 // Headless Chromium identifies itself as HeadlessChrome, which the middleware treats as a bot.
 // `next dev` normalizes 127.0.0.1 to localhost in redirects; use localhost so cookies stay on one host.
 const LANGUAGE_BASE_URL = 'http://localhost:3100';
