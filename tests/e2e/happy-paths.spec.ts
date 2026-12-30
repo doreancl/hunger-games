@@ -322,7 +322,7 @@ test('HP-08 advances through POST /api/matches/:id/turns/advance', async ({ page
   }
 });
 
-test('HP-09 control: repeated "Añadir" clicks keep one blank row and Enter adds the next tribute', async ({ page }) => {
+test('HP-09 each "Añadir" click adds a named tribute ready to rename', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
 
@@ -332,15 +332,59 @@ test('HP-09 control: repeated "Añadir" clicks keep one blank row and Enter adds
   await addButton.click();
   await addButton.click();
   await addButton.click();
-  await expect(nameInputs).toHaveCount(1);
-  await expect(page.getByPlaceholder('Nombre del tributo')).toBeFocused();
-
-  await page.keyboard.type('Katniss');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('Peeta');
-  await addButton.click();
   await expect(nameInputs).toHaveCount(3);
-  await expect(page.getByPlaceholder('Nombre del tributo')).toBeFocused();
+  await expect(nameInputs.nth(2)).toHaveValue('Tributo 3');
+  await expect(nameInputs.nth(2)).toBeFocused();
+
+  // The prefilled name is selected, so typing replaces it.
+  await page.keyboard.type('Katniss');
+  await expect(nameInputs.nth(2)).toHaveValue('Katniss');
+  await page.keyboard.press('Enter');
+  await expect(nameInputs).toHaveCount(4);
+  await page.keyboard.type('Peeta');
+  await expect(nameInputs.nth(3)).toHaveValue('Peeta');
+});
+
+test('HP-09b removing a tribute and adding another never repeats a default name', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+
+  const nameInputs = page.getByRole('textbox', { name: /^Editar nombre/ });
+  const addButton = page.getByRole('button', { name: 'Añadir' });
+
+  await addButton.click();
+  await addButton.click();
+  await addButton.click();
+  await page.getByRole('button', { name: 'Quitar Tributo 2' }).click();
+  await addButton.click();
+
+  await expect(nameInputs).toHaveCount(3);
+  const names = await nameInputs.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  expect(new Set(names).size).toBe(3);
+  expect(names).toEqual(['Tributo 1', 'Tributo 3', 'Tributo 4']);
+});
+
+test('HP-12 the reset roster dialog has an opaque background', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('button', { name: 'Añadir' }).click();
+  await page.keyboard.type('Katniss');
+  await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
+
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toBeVisible();
+  const panelColor = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = 'var(--panel)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  expect(panelColor).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(dialog).toHaveCSS('background-color', panelColor);
 });
 
 // Headless Chromium identifies itself as HeadlessChrome, which the middleware treats as a bot.
