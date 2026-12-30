@@ -434,7 +434,7 @@ export function MatchStudioPage({
     setRosterNameOverrides({});
     setNewRosterCharacterId(null);
     setSelectedCharacters(match.roster_character_ids);
-    setSelectionFromRoster(match.roster_character_ids);
+    setIsScratchMode(!setSelectionFromRoster(match.roster_character_ids));
     setSeed(match.settings.seed ?? '');
     setSimulationSpeed(match.settings.simulation_speed);
     setEventProfile(match.settings.event_profile);
@@ -1036,7 +1036,14 @@ export function MatchStudioPage({
   ]);
 
   useEffect(() => {
-    if (!hasHydrated || !prefillMatchId || hasAutoPrefilled || isBusy || isSessionView) {
+    if (
+      !hasHydrated ||
+      !hasLoadedLocalState ||
+      !prefillMatchId ||
+      hasAutoPrefilled ||
+      isBusy ||
+      isSessionView
+    ) {
       return;
     }
 
@@ -1058,6 +1065,7 @@ export function MatchStudioPage({
     applySetupFromMatch,
     hasAutoPrefilled,
     hasHydrated,
+    hasLoadedLocalState,
     isBusy,
     localMatches,
     prefillMatchId,

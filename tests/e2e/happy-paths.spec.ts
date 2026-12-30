@@ -210,6 +210,19 @@ test('HP-03 resumes a saved match from history', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Reproducir a 4x' })).toBeEnabled();
 });
 
+test('HP-15 duplicates a saved match from history into a ready-to-start setup', async ({ page }) => {
+  await startSimulation(page, 'arena-hp15');
+
+  await page.goto('/sessions');
+  await page.getByRole('link', { name: 'Duplicar' }).first().click();
+
+  await expect(page).toHaveURL(/\?prefill=/);
+  await expect(page.getByTestId('info-message')).toContainText('Setup duplicado desde');
+  await expect(page.getByText('Seleccionados: 12')).toBeVisible();
+  await expect(page.getByLabel('A New Hope')).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Iniciar simulacion' })).toBeEnabled();
+});
+
 test('HP-06 turns autosave off and removes active runtime + match summary', async ({ page }) => {
   await startSimulation(page, 'arena-hp06');
 
