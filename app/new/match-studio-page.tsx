@@ -61,7 +61,6 @@ import { CatalogSelection } from './components/catalog-selection';
 import { RosterPreview } from './components/roster-preview';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Select } from '@/components/ui/select';
