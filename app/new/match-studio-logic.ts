@@ -375,3 +375,20 @@ export function relationToneKey(score: number): RelationToneKey {
   }
   return 'neutral';
 }
+
+/**
+ * Name for a row added with "Añadir": "Tributo N" with N = roster size + 1, moved up until no
+ * tribute in the roster already uses it (removing a row and adding another could repeat a name).
+ */
+export function nextDefaultRosterName(
+  usedNames: readonly string[],
+  defaultName: (position: number) => string
+): string {
+  const used = new Set(usedNames.map((name) => name.trim().toLowerCase()));
+  let position = usedNames.length + 1;
+  while (used.has(defaultName(position).toLowerCase())) {
+    position += 1;
+  }
+  return defaultName(position);
+}
+
