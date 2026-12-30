@@ -32,6 +32,10 @@ const config: Config = {
           DEFAULT: 'var(--panel)',
           foreground: 'var(--ink)'
         },
+        popover: {
+          DEFAULT: 'var(--popover)',
+          foreground: 'var(--popover-foreground)'
+        },
         accent: {
           DEFAULT: 'var(--accent)',
           foreground: 'var(--cta-ink)'
