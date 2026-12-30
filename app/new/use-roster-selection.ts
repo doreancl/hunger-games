@@ -31,7 +31,7 @@ export type UseRosterSelectionResult = {
   generateRosterFromSelection: () => string[];
   toggleCharacter: (characterId: string) => void;
   toggleAllCharacters: () => void;
-  setSelectionFromRoster: (rosterCharacterIds: string[]) => boolean;
+  setSelectionFromRoster: (rosterCharacterIds: string[]) => void;
   resetSelection: () => void;
 };
 
@@ -214,12 +214,10 @@ export function useRosterSelection({
     });
   }, [selectableCharacters, setSelectedCharacters]);
 
-  // Returns whether the roster maps to a single catalog franchise.
   const setSelectionFromRoster = useCallback((rosterCharacterIds: string[]) => {
     const nextSelection = deriveCatalogSelectionFromRoster(rosterCharacterIds, catalogCharacters);
     setSelectedFranchiseId(nextSelection.selectedFranchiseId);
     setSelectedMovieIds(nextSelection.selectedMovieIds);
-    return nextSelection.selectedFranchiseId !== null;
   }, [catalogCharacters]);
 
   const resetSelection = useCallback(() => {

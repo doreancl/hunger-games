@@ -21,7 +21,7 @@ import {
   saveLocalRuntimeToStorage
 } from '@/lib/local-runtime';
 import { loadLocalPrefsFromStorage, saveLocalPrefsToStorage } from '@/lib/local-prefs';
-import { getLobbyStatus, shortId } from '@/lib/match-ux';
+import { deriveCatalogSelectionFromRoster, getLobbyStatus, shortId } from '@/lib/match-ux';
 import { classifyAdvanceFailure, recoveryMessageForAdvanceFailure } from '@/lib/runtime-recovery';
 import {
   buildCharacterLabel,
@@ -434,12 +434,18 @@ export function MatchStudioPage({
     setRosterNameOverrides({});
     setNewRosterCharacterId(null);
     setSelectedCharacters(match.roster_character_ids);
-    setIsScratchMode(!setSelectionFromRoster(match.roster_character_ids));
+    setSelectionFromRoster(match.roster_character_ids);
     setSeed(match.settings.seed ?? '');
     setSimulationSpeed(match.settings.simulation_speed);
     setEventProfile(match.settings.event_profile);
     setSurpriseLevel(match.settings.surprise_level);
-  }, [setSelectionFromRoster]);
+    // Scratch mode hides the movie list, so leave it when the roster maps to a franchise.
+    const { selectedFranchiseId: franchiseId } = deriveCatalogSelectionFromRoster(
+      match.roster_character_ids,
+      catalogCharacters
+    );
+    setIsScratchMode(franchiseId === null);
+  }, [catalogCharacters, setSelectionFromRoster]);
 
   const resetSetupToDefaults = useCallback(() => {
     setRosterNameOverrides({});
