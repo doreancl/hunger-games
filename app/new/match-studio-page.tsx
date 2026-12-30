@@ -202,7 +202,6 @@ export function MatchStudioPage({
     normalizeCatalogWithObservability(DEFAULT_FRANCHISE_CATALOG_SOURCE, 'default_catalog_bootstrap')
   );
   const [selectedCharacters, setSelectedCharacters] = useState<string[]>(DEFAULT_CHARACTERS);
-  const [seed, setSeed] = useState('');
   const [simulationSpeed, setSimulationSpeed] = useState<SimulationSpeed>(DEFAULT_SIMULATION_SPEED);
   const [eventProfile, setEventProfile] = useState<'balanced' | 'aggressive' | 'chaotic'>(
     DEFAULT_EVENT_PROFILE
@@ -435,7 +434,6 @@ export function MatchStudioPage({
     setNewRosterCharacterId(null);
     setSelectedCharacters(match.roster_character_ids);
     setSelectionFromRoster(match.roster_character_ids);
-    setSeed(match.settings.seed ?? '');
     setSimulationSpeed(match.settings.simulation_speed);
     setEventProfile(match.settings.event_profile);
     setSurpriseLevel(match.settings.surprise_level);
@@ -446,7 +444,6 @@ export function MatchStudioPage({
     setNewRosterCharacterId(null);
     setIsScratchMode(true);
     resetSelection();
-    setSeed('');
     setSimulationSpeed(DEFAULT_SIMULATION_SPEED);
     setEventProfile(DEFAULT_EVENT_PROFILE);
     setSurpriseLevel(DEFAULT_SURPRISE_LEVEL);
@@ -655,16 +652,6 @@ export function MatchStudioPage({
     saveLocalPrefsToStorage(window.localStorage, { autosave_enabled: nextValue });
   }
 
-  function generateSeed() {
-    const generatedSeed = createBrowserUuid();
-    if (!generatedSeed) {
-      setInfoMessage(t.notices.seedUnavailable);
-      return;
-    }
-
-    setSeed(generatedSeed.slice(0, 8));
-  }
-
   function selectFranchise(franchiseId: string) {
     setIsScratchMode(false);
     onSelectFranchise(franchiseId);
@@ -781,7 +768,7 @@ export function MatchStudioPage({
           surprise_level: surpriseLevel,
           event_profile: eventProfile,
           simulation_speed: simulationSpeed,
-          seed: seed.trim() === '' ? null : seed.trim()
+          seed: null
         }
       };
       const createResponse = await requestJson<CreateMatchResponse>('/api/matches', {
@@ -821,7 +808,7 @@ export function MatchStudioPage({
       const newSummaryBase = createLocalMatchFromSetup(
         {
           roster_character_ids: selectedCharacters,
-          seed: seed.trim() === '' ? null : seed.trim(),
+          seed: null,
           simulation_speed: simulationSpeed,
           event_profile: eventProfile,
           surprise_level: surpriseLevel
@@ -1598,66 +1585,50 @@ export function MatchStudioPage({
                     </div>
                   )}
 
-                <div className="grid gap-4 rounded-xl border bg-card px-6 py-[22px] md:grid-cols-[minmax(0,1fr)_minmax(180px,240px)]">
-                  <div className="grid gap-3">
-                    <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                      {t.setup.seed}
-                      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                      <Input
-                        data-analytics-control="match_seed"
-                        value={seed}
-                        onChange={(event) => setSeed(event.target.value)}
-                        placeholder={t.setup.seedPlaceholder}
-                      />
-                      <Button type="button" onClick={generateSeed}>
-                        {t.setup.seedRandom}
-                      </Button>
-                      </div>
-                    </Label>
-
-                    {showAdvanced ? (
-                      <>
-                        <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                          {t.setup.eventProfile}
-                          <Select
-                            data-analytics-control="event_profile"
-                            value={eventProfile}
-                            onChange={(event) =>
-                              setEventProfile(event.target.value as 'balanced' | 'aggressive' | 'chaotic')
-                            }
-                          >
-                            <option value="balanced">Balanced</option>
-                            <option value="aggressive">Aggressive</option>
-                            <option value="chaotic">Chaotic</option>
-                          </Select>
-                        </Label>
-
-                        <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                          {t.setup.surpriseLevel}
-                          <Select
-                            data-analytics-control="surprise_level"
-                            value={surpriseLevel}
-                            onChange={(event) =>
-                              setSurpriseLevel(event.target.value as 'low' | 'normal' | 'high')
-                            }
-                          >
-                            <option value="low">Low</option>
-                            <option value="normal">Normal</option>
-                            <option value="high">High</option>
-                          </Select>
-                        </Label>
-                      </>
-                    ) : null}
-                  </div>
-
+                <div className="grid gap-4 rounded-xl border bg-card px-6 py-[22px]">
                   <Button
                     variant="outline"
                     type="button"
-                    className="self-end"
+                    className="justify-self-start"
+                    aria-expanded={showAdvanced}
                     onClick={() => setShowAdvanced((current) => !current)}
                   >
                     {showAdvanced ? t.setup.hideAdvanced : t.setup.showAdvanced}
                   </Button>
+
+                  {showAdvanced ? (
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                        {t.setup.eventProfile}
+                        <Select
+                          data-analytics-control="event_profile"
+                          value={eventProfile}
+                          onChange={(event) =>
+                            setEventProfile(event.target.value as 'balanced' | 'aggressive' | 'chaotic')
+                          }
+                        >
+                          <option value="balanced">Balanced</option>
+                          <option value="aggressive">Aggressive</option>
+                          <option value="chaotic">Chaotic</option>
+                        </Select>
+                      </Label>
+
+                      <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                        {t.setup.surpriseLevel}
+                        <Select
+                          data-analytics-control="surprise_level"
+                          value={surpriseLevel}
+                          onChange={(event) =>
+                            setSurpriseLevel(event.target.value as 'low' | 'normal' | 'high')
+                          }
+                        >
+                          <option value="low">Low</option>
+                          <option value="normal">Normal</option>
+                          <option value="high">High</option>
+                        </Select>
+                      </Label>
+                    </div>
+                  ) : null}
                 </div>
                 </div>
               </section>

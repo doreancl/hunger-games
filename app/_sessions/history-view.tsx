@@ -156,7 +156,6 @@ export function MatchArchiveTable({
                     </TableCell>
                     <TableCell className="px-4 py-3 align-top">
                       <strong className="block text-foreground">{row.roster}</strong>
-                      <small className="mt-0.5 block text-muted-foreground">{row.seed}</small>
                     </TableCell>
                     <TableCell className="px-4 py-3 align-top">
                       <strong className="block text-foreground">{row.updatedAt}</strong>

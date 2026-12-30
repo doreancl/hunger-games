@@ -12,7 +12,18 @@ async function clickUntilVisible(button: Locator, result: Locator) {
   }).toPass({ timeout: 20000 });
 }
 
+// The seed is not exposed in the UI, so inject it into the create request to keep runs reproducible.
+async function forceMatchSeed(page: Page, seed: string) {
+  await page.route('**/api/matches', async (route) => {
+    const payload = route.request().postDataJSON();
+    await route.continue({
+      postData: { ...payload, settings: { ...payload.settings, seed } }
+    });
+  });
+}
+
 async function configureStarWarsRoster(page: Page, seed: string) {
+  await forceMatchSeed(page, seed);
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { name: 'Setup de partida' })).toBeVisible();
@@ -26,7 +37,6 @@ async function configureStarWarsRoster(page: Page, seed: string) {
   await expect(page.getByText('Seleccionados: 12')).toBeVisible();
 
   await expect(page.getByText('12 personajes seleccionados')).toBeVisible();
-  await page.getByPlaceholder('manual o aleatoria').fill(seed);
 }
 
 async function startSimulation(page: Page, seed: string, speed: '1x' | '2x' | '4x' = '2x') {
@@ -139,7 +149,7 @@ test('HP-00 new match opens clean setup even when a saved match exists', async (
   await expect(page.getByRole('button', { name: 'Partir de cero' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '1.1) Peliculas' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Iniciar simulacion' })).toBeDisabled();
-  await expect(page.getByPlaceholder('manual o aleatoria')).toHaveValue('');
+  await expect(page.getByText(/seed/i)).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Ritmo inicial' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Feed narrativo' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Participantes' })).toHaveCount(0);

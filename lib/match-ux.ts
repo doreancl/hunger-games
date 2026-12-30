@@ -95,7 +95,7 @@ export function filterAndSortMatches(
         return true;
       }
 
-      const searchable = `${match.id} ${shortId(match.id)} ${match.settings.seed ?? ''}`.toLowerCase();
+      const searchable = `${match.id} ${shortId(match.id)}`.toLowerCase();
       return searchable.includes(normalizedSearch);
     })
     .sort((left, right) => {

@@ -12,6 +12,8 @@ test('mobile keyboard: controls reach 16px so iOS does not zoom on focus', async
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Mostrar opciones avanzadas' }).click();
+  await page.getByRole('button', { name: 'Añadir' }).click();
+  await expect(page.getByPlaceholder('Nombre del tributo')).toBeVisible();
 
   const sizes = await controlFontSizes(page);
   expect(sizes.length).toBeGreaterThan(3);

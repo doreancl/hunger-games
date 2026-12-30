@@ -100,7 +100,7 @@ describe('match ux helpers', () => {
     expect(statusPriority('setup')).toBeLessThan(statusPriority('finished'));
   });
 
-  it('filters by status and search text (id/seed/short id)', () => {
+  it('filters by status and search text (id/short id)', () => {
     const running = buildMatch('abcdef1234567890', {
       turn_number: 2,
       cycle_phase: 'day',
@@ -114,7 +114,8 @@ describe('match ux helpers', () => {
     });
     const setup = buildMatch('setup-1');
 
-    expect(filterAndSortMatches([running, setup], 'seed-x', 'all').map((m) => m.id)).toEqual([
+    expect(filterAndSortMatches([running, setup], 'seed-x', 'all')).toEqual([]);
+    expect(filterAndSortMatches([running, setup], running.id, 'all').map((m) => m.id)).toEqual([
       running.id
     ]);
     expect(filterAndSortMatches([running, setup], shortId(running.id), 'all').map((m) => m.id)).toEqual([
