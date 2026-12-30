@@ -1,15 +1,26 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const LOCAL_MATCHES_STORAGE_KEY = 'hunger-games.local-matches.v1';
 const LOCAL_RUNTIME_STORAGE_KEY = 'hunger-games.local-runtime.v1';
+
+// The server-rendered page is visible before the app finishes starting, so on a slow runner the
+// first click can be lost. Only use this for clicks that are safe to repeat.
+async function clickUntilVisible(button: Locator, result: Locator) {
+  await expect(async () => {
+    await button.click({ timeout: 2000 });
+    await expect(result).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20000 });
+}
 
 async function configureStarWarsRoster(page: Page, seed: string) {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { name: 'Setup de partida' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Star Wars' }).click();
-  await expect(page.getByLabel('A New Hope')).toBeVisible();
+  await clickUntilVisible(
+    page.getByRole('button', { name: 'Star Wars' }),
+    page.getByLabel('A New Hope')
+  );
   await page.getByLabel('A New Hope').check();
   await page.getByLabel('The Empire Strikes Back').check();
   await expect(page.getByText('Seleccionados: 12')).toBeVisible();
@@ -138,8 +149,10 @@ test('HP-00 new match opens clean setup even when a saved match exists', async (
 test('HP-04 selects roster by default and allows global toggle', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Star Wars' }).click();
-  await expect(page.getByLabel('A New Hope')).toBeVisible();
+  await clickUntilVisible(
+    page.getByRole('button', { name: 'Star Wars' }),
+    page.getByLabel('A New Hope')
+  );
   await page.getByLabel('A New Hope').check();
 
   await expect(page.getByText('Seleccionados: 6')).toBeVisible();
@@ -162,7 +175,8 @@ test('HP-05 /new redirects to the main setup', async ({ page }) => {
 test('HP-02 preserves progress after advancing and refreshing', async ({ page }) => {
   await startSimulation(page, 'arena-hp02', '1x');
 
-  await expect.poll(() => getRuntimeTurn(page), { timeout: 7000 }).toBeGreaterThanOrEqual(2);
+  // Two turns take about 5 s at 1x, plus the first compile of the advance route in `next dev`.
+  await expect.poll(() => getRuntimeTurn(page), { timeout: 15000 }).toBeGreaterThanOrEqual(2);
   await page.getByRole('button', { name: 'Pausar simulacion' }).click();
   const feedCountBeforeReload = await page.getByTestId('feed-item').count();
   expect(feedCountBeforeReload).toBeGreaterThanOrEqual(2);
@@ -231,6 +245,28 @@ test('HP-07 ignores corrupt runtime envelopes and reports unrecoverable state', 
   await expect(page.getByRole('heading', { name: 'Simulador de Los Juegos del Hambre' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Feed narrativo' })).toHaveCount(0);
   await expect(page.getByTestId('kpi-turn')).toHaveCount(0);
+});
+
+test('HP-13 error messages use the theme error color', async ({ page }) => {
+  await page.route('**/api/feedback', (route) => route.fulfill({ status: 500, body: '{}' }));
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+
+  await clickUntilVisible(page.getByRole('button', { name: 'Help' }), page.locator('textarea'));
+  await page.locator('textarea').fill('Un mensaje de prueba suficientemente largo');
+  await page.getByRole('button', { name: 'Enviar' }).click();
+
+  const error = page.getByText('No se pudo enviar el feedback.');
+  await expect(error).toBeVisible();
+  const errorColor = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'color-mix(in srgb, var(--destructive) 100%, transparent)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(error).toHaveCSS('color', errorColor);
 });
 
 test('HP-08 advances through POST /api/matches/:id/turns/advance', async ({ page }) => {

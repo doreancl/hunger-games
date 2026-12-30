@@ -18,6 +18,9 @@ const config: Config = {
         border: 'var(--border)',
         input: 'var(--border)',
         ring: 'var(--accent)',
+        // color-mix keeps opacity modifiers such as `bg-destructive/10` working with a CSS variable.
+        destructive:
+          'color-mix(in srgb, var(--destructive) calc(<alpha-value> * 100%), transparent)',
         background: 'var(--bg)',
         foreground: 'var(--ink)',
         primary: {
