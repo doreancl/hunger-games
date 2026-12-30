@@ -211,7 +211,11 @@ test('HP-03 resumes a saved match from history', async ({ page }) => {
 });
 
 test('HP-15 duplicates a saved match from history into a ready-to-start setup', async ({ page }) => {
-  await startSimulation(page, 'arena-hp15');
+  await startSimulation(page, 'arena-hp15', '4x');
+  await expect.poll(() => getRuntimeTurn(page), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
+  await page.getByRole('button', { name: 'Pausar simulacion' }).click();
+  await expect(page.getByTestId('kpi-speed')).toContainText('Pausa');
+  const expectedTurn = await getRuntimeTurn(page);
 
   await page.goto('/sessions');
   await page.getByRole('link', { name: 'Duplicar' }).first().click();
@@ -221,6 +225,12 @@ test('HP-15 duplicates a saved match from history into a ready-to-start setup', 
   await expect(page.getByText('Seleccionados: 12')).toBeVisible();
   await expect(page.getByLabel('A New Hope')).toBeChecked();
   await expect(page.getByRole('button', { name: 'Iniciar simulacion' })).toBeEnabled();
+
+  // Duplicating must not discard the live state of the saved match.
+  await page.goto('/sessions');
+  await page.getByRole('link', { name: 'Reanudar' }).first().click();
+  await expect(page.getByTestId('feed-item').first()).toBeVisible();
+  await expect(page.getByTestId('kpi-turn')).toContainText(String(expectedTurn));
 });
 
 test('HP-06 turns autosave off and removes active runtime + match summary', async ({ page }) => {

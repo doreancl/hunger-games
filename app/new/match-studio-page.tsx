@@ -1063,7 +1063,6 @@ export function MatchStudioPage({
     applySetupFromMatch(sourceMatch);
     setRuntime(null);
     setPlaybackSpeed(DEFAULT_SIMULATION_SPEED);
-    clearLocalRuntimeFromStorage(window.localStorage);
     setInfoMessage(t.notices.prefillDone(shortId(sourceMatch.id)));
     setHasAutoPrefilled(true);
   }, [
