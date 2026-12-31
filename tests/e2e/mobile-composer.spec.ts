@@ -1,0 +1,76 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+
+const FRIENDS = ['Ana', 'Beto', 'Caro', 'Dani', 'Eli', 'Fede', 'Gabi', 'Hugo', 'Inés', 'Juan', 'Kari'];
+
+const tributes = (page: Page) => page.getByTestId('composer-tributes').getByRole('listitem');
+const nameInput = (page: Page) => page.getByRole('textbox', { name: /ombre del tributo/ });
+const count = (page: Page) => page.getByTestId('composer-count');
+const start = (page: Page) => page.getByRole('button', { name: 'Iniciar simulacion' });
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+});
+
+test('MC-01 a pasted list fills the roster and starts with those names', async ({ page }) => {
+  await expect(start(page)).toBeHidden();
+  await nameInput(page).fill(FRIENDS.map((name, index) => `${index + 1}. ${name}`).join('\n'));
+
+  await expect(tributes(page)).toHaveText(FRIENDS);
+  await expect(start(page)).toBeInViewport();
+  await start(page).tap();
+  await expect(page).toHaveURL(/\/sessions\//, { timeout: 20000 });
+  await expect(page.getByText('Kari').first()).toBeAttached();
+});
+
+test('MC-02 Enter adds names one by one and the rest can be filled at random', async ({ page }) => {
+  await nameInput(page).focus();
+  for (const name of FRIENDS.slice(0, 7)) {
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+  }
+  await expect(count(page)).toHaveText('7 de 10 tributos');
+
+  await page.getByRole('button', { name: 'Completar 3 al azar' }).tap();
+  await expect(tributes(page)).toHaveCount(10);
+  await expect(tributes(page).first()).toHaveText('Ana');
+  await expect(start(page)).toBeInViewport();
+});
+
+test('MC-03 choosing a saga adds its movies without losing typed names', async ({ page }) => {
+  await nameInput(page).fill('Ana\nBeto\n');
+  await page.getByRole('button', { name: 'Star Wars' }).tap();
+  await expect(count(page)).toHaveText('14 tributos');
+
+  const movie = page.getByRole('button', { name: 'A New Hope' });
+  await expect(movie).toHaveAttribute('aria-pressed', 'true');
+  await movie.tap();
+  await expect(movie).toHaveAttribute('aria-pressed', 'false');
+  await expect(count(page)).toHaveText('8 de 10 tributos');
+
+  await page.getByRole('button', { name: 'Mis nombres' }).tap();
+  await expect(tributes(page)).toHaveText(['Ana', 'Beto']);
+});
+
+test('MC-04 a tribute can be renamed and removed', async ({ page }) => {
+  await nameInput(page).fill('Ana\nBeto\n');
+  await page.getByRole('button', { name: 'Editar nombre Ana' }).tap();
+  await expect(nameInput(page)).toHaveValue('Ana');
+  await nameInput(page).fill('Anita');
+  await page.getByRole('button', { name: 'Guardar nombre' }).tap();
+  await expect(tributes(page)).toHaveText(['Anita', 'Beto']);
+
+  await page.getByRole('button', { name: 'Quitar Beto' }).tap();
+  await expect(tributes(page)).toHaveText(['Anita']);
+});
+
+test('MC-05 a list over the maximum says how many to remove instead of dropping names', async ({
+  page
+}) => {
+  await nameInput(page).fill(Array.from({ length: 50 }, (_, index) => `Amigo ${index + 1}`).join('\n'));
+  await expect(tributes(page)).toHaveCount(50);
+  await expect(page.getByRole('button', { name: 'Sobran 2' })).toBeInViewport();
+  await expect(start(page)).toBeHidden();
+});

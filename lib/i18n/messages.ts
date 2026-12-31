@@ -197,6 +197,24 @@ const es = {
     resetDescription: 'Perderas los cambios hechos al roster.',
     cancel: 'Cancelar'
   },
+  composer: {
+    source: 'Origen de los tributos',
+    ownNames: 'Mis nombres',
+    movies: 'Películas',
+    title: 'Tus tributos',
+    fillRandom: (count: number) => `Completar ${count} al azar`,
+    empty: 'Escribe un nombre abajo o pega tu lista completa.',
+    placeholder: 'Nombre, o pega tu lista',
+    inputAria: 'Nombre del tributo',
+    renameAria: 'Cambiar nombre del tributo',
+    addName: 'Añadir tributo',
+    saveName: 'Guardar nombre',
+    count: (count: number) => `${count} tributos`,
+    countOfMin: (count: number, min: number) => `${count} de ${min} tributos`,
+    countOverMax: (count: number, max: number) => `${count} tributos (máximo ${max})`,
+    missing: (count: number) => `Faltan ${count}`,
+    excess: (count: number) => `Sobran ${count}`
+  },
   runtime: {
     turn: 'Turno',
     alive: 'Vivos',
@@ -429,6 +447,24 @@ const en: Messages = {
     resetDescription: 'You will lose the changes made to the roster.',
     cancel: 'Cancel'
   },
+  composer: {
+    source: 'Tribute source',
+    ownNames: 'My own names',
+    movies: 'Movies',
+    title: 'Your tributes',
+    fillRandom: (count) => `Fill ${count} at random`,
+    empty: 'Type a name below or paste your whole list.',
+    placeholder: 'Name, or paste your list',
+    inputAria: 'Tribute name',
+    renameAria: 'Rename tribute',
+    addName: 'Add tribute',
+    saveName: 'Save name',
+    count: (count) => `${count} tributes`,
+    countOfMin: (count, min) => `${count} of ${min} tributes`,
+    countOverMax: (count, max) => `${count} tributes (max ${max})`,
+    missing: (count) => `${count} to go`,
+    excess: (count) => `${count} too many`
+  },
   runtime: {
     turn: 'Turn',
     alive: 'Alive',
@@ -658,6 +694,24 @@ const pt: Messages = {
     resetTitle: 'Reiniciar elenco',
     resetDescription: 'Você perderá as alterações feitas no elenco.',
     cancel: 'Cancelar'
+  },
+  composer: {
+    source: 'Origem dos tributos',
+    ownNames: 'Meus nomes',
+    movies: 'Filmes',
+    title: 'Seus tributos',
+    fillRandom: (count) => `Completar ${count} ao acaso`,
+    empty: 'Escreva um nome abaixo ou cole sua lista completa.',
+    placeholder: 'Nome, ou cole sua lista',
+    inputAria: 'Nome do tributo',
+    renameAria: 'Mudar nome do tributo',
+    addName: 'Adicionar tributo',
+    saveName: 'Salvar nome',
+    count: (count) => `${count} tributos`,
+    countOfMin: (count, min) => `${count} de ${min} tributos`,
+    countOverMax: (count, max) => `${count} tributos (máximo ${max})`,
+    missing: (count) => `Faltam ${count}`,
+    excess: (count) => `Sobram ${count}`
   },
   runtime: {
     turn: 'Turno',

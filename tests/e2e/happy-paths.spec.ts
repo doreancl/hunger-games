@@ -252,8 +252,10 @@ test('HP-13 error messages use the theme error color', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
 
-  await clickUntilVisible(page.getByRole('button', { name: 'Help' }), page.locator('textarea'));
-  await page.locator('textarea').fill('Un mensaje de prueba suficientemente largo');
+  // The mobile setup composer is a textarea too, so look inside the dialog only.
+  const message = page.getByRole('dialog').locator('textarea');
+  await clickUntilVisible(page.getByRole('button', { name: 'Help' }), message);
+  await message.fill('Un mensaje de prueba suficientemente largo');
   await page.getByRole('button', { name: 'Enviar' }).click();
 
   const error = page.getByText('No se pudo enviar el feedback.');

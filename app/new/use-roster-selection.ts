@@ -27,6 +27,7 @@ export type UseRosterSelectionResult = {
   selectableCharacterIdSet: Set<string>;
   onSelectFranchise: (franchiseId: string) => void;
   presetFranchise: (franchiseId: string) => boolean;
+  switchSource: (franchiseId: string | null) => void;
   toggleMovie: (movieId: string) => void;
   generateRosterFromSelection: () => string[];
   toggleCharacter: (characterId: string) => void;
@@ -153,6 +154,21 @@ export function useRosterSelection({
     return true;
   }, [catalogResult.catalog, setSelectedCharacters]);
 
+  // Like presetFranchise, but keeps the tributes the person typed. null leaves only those.
+  const switchSource = useCallback((franchiseId: string | null) => {
+    const movieIds = franchiseId
+      ? listFranchiseMovies(catalogResult.catalog, franchiseId).map((movie) => movie.movie_id)
+      : [];
+    const roster = buildRosterFromMovieSelection(catalogResult.catalog, franchiseId, movieIds);
+
+    setSelectedFranchiseId(franchiseId);
+    setSelectedMovieIds(movieIds);
+    setSelectedCharacters((previous) => [
+      ...previous.filter((characterId) => characterId.startsWith('custom-')),
+      ...roster
+    ]);
+  }, [catalogResult.catalog, setSelectedCharacters]);
+
   const toggleMovie = useCallback((movieId: string) => {
     setSelectedMovieIds((previous) => {
       if (previous.includes(movieId)) {
@@ -238,6 +254,7 @@ export function useRosterSelection({
     selectableCharacterIdSet,
     onSelectFranchise,
     presetFranchise,
+    switchSource,
     toggleMovie,
     generateRosterFromSelection,
     toggleCharacter,

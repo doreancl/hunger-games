@@ -58,6 +58,7 @@ import {
 } from './match-studio-logic';
 import { useRosterSelection } from './use-roster-selection';
 import { CatalogSelection } from './components/catalog-selection';
+import { MobileComposer } from './components/mobile-composer';
 import { RosterPreview } from './components/roster-preview';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -66,6 +67,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { pickUnusedNames } from '@/lib/roster-names';
 import { cn } from '@/lib/utils';
 import { captureProductEvent } from '@/lib/product-analytics';
 import { getExperimentVariant } from '@/lib/posthog-client';
@@ -243,6 +245,7 @@ export function MatchStudioPage({
     isCatalogEmpty,
     onSelectFranchise,
     presetFranchise,
+    switchSource,
     toggleMovie,
     toggleCharacter,
     toggleAllCharacters,
@@ -670,6 +673,11 @@ export function MatchStudioPage({
     onSelectFranchise(franchiseId);
   }
 
+  function selectMobileSource(franchiseId: string | null) {
+    setIsScratchMode(franchiseId === null);
+    switchSource(franchiseId);
+  }
+
   function updateRosterCharacterName(characterId: string, name: string) {
     setRosterNameOverrides((previous) => {
       const next = { ...previous };
@@ -709,6 +717,22 @@ export function MatchStudioPage({
     setNewRosterCharacterId(characterId);
     setSelectedCharacters((previous) =>
       previous.length >= MAX_ROSTER_SIZE ? previous : [...previous, characterId]
+    );
+  }
+
+  function addRosterNames(names: string[]) {
+    const timestamp = Date.now();
+    const entries = names.map((name, index) => {
+      const generatedId = createBrowserUuid() ?? `${timestamp}`;
+      return [`custom-${generatedId.slice(0, 8)}-${index}`, name] as const;
+    });
+    setRosterNameOverrides((current) => ({ ...current, ...Object.fromEntries(entries) }));
+    setSelectedCharacters((previous) => [...previous, ...entries.map(([id]) => id)]);
+  }
+
+  function fillRosterAtRandom(count: number) {
+    addRosterNames(
+      pickUnusedNames(RANDOM_ROSTER_NAMES, selectedCharacters.map(rosterCharacterName), count)
     );
   }
 
@@ -1326,7 +1350,7 @@ export function MatchStudioPage({
             {runtime ? t.home.h1Runtime : t.home.h1Setup}
           </h1>
           {!runtime ? (
-            <span className="mt-3 text-base leading-6 text-muted-foreground">
+            <span className="mt-3 text-base leading-6 text-muted-foreground max-md:hidden">
               {t.home.intro}
             </span>
           ) : null}
@@ -1492,8 +1516,32 @@ export function MatchStudioPage({
         <div className="grid gap-5">
           {!runtime && !isSessionView ? (
             <>
+              {!isCatalogEmpty ? (
+                <MobileComposer
+                  franchises={franchiseOptions}
+                  selectedFranchiseId={selectedFranchiseId}
+                  onSelectSource={selectMobileSource}
+                  movies={moviesForSelectedFranchise}
+                  selectedMovieIds={selectedMovieIds}
+                  onToggleMovie={toggleMovie}
+                  characterIds={selectedCharacters}
+                  characterName={rosterCharacterName}
+                  onAddNames={addRosterNames}
+                  onRename={updateRosterCharacterName}
+                  onRemove={removeRosterCharacter}
+                  onFillRandom={fillRosterAtRandom}
+                  hasRosterChanges={hasRosterChanges}
+                  onReset={resetRosterEdits}
+                  canStart={setupCanStart}
+                  isBusy={isBusy}
+                  onStart={() => {
+                    void onStartMatch();
+                  }}
+                />
+              ) : null}
               <div
                 className={cn(
+                  'max-md:hidden',
                   'dark-panel grid gap-4 rounded-xl border px-6 py-[22px] text-foreground md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
                   setupCanStart
                     ? 'border-[#164e3f] bg-[#10231d]'
@@ -1538,7 +1586,7 @@ export function MatchStudioPage({
               </div>
 
               <section className="grid gap-6">
-                <div className="grid gap-3">
+                <div className="grid gap-3 max-md:hidden">
                   <h2 className="m-0 flex items-baseline gap-3 font-sans text-[22px] font-bold leading-tight tracking-normal text-foreground">
                     <span className="font-mono text-xs font-bold text-muted-foreground">
                       01
@@ -1566,7 +1614,7 @@ export function MatchStudioPage({
                       </Button>
                     </div>
                   ) : (
-                    <div className="grid gap-3 md:grid-cols-[minmax(260px,1fr)_minmax(0,1.4fr)] md:items-start">
+                    <div className="grid gap-3 max-md:hidden md:grid-cols-[minmax(260px,1fr)_minmax(0,1.4fr)] md:items-start">
                       <CatalogSelection
                         franchiseOptions={franchiseOptions}
                         selectedFranchiseId={selectedFranchiseId}
@@ -1917,7 +1965,11 @@ export function MatchStudioPage({
           <div
             role="status"
             aria-live="polite"
-            className="fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-lg"
+            className={cn(
+              'fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-lg',
+              // The mobile setup dock takes the bottom of the screen.
+              !runtime && 'max-md:bottom-auto max-md:top-3'
+            )}
           >
             <p className="m-0 flex-1" data-testid="info-message">
               {infoMessage}
@@ -1935,6 +1987,7 @@ export function MatchStudioPage({
 
         {!runtime ? (
           <section className="mt-5 border-t pt-8" aria-labelledby="faq-title">
+            <p className="mb-8 mt-0 text-base leading-6 text-muted-foreground md:hidden">{t.home.intro}</p>
             <div>
               <p className="mb-2 font-mono text-[0.78rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 {t.home.faqEyebrow}
