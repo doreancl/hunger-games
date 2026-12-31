@@ -29,7 +29,7 @@ describe('parseRosterNames', () => {
 
 describe('pickUnusedNames', () => {
   it('never repeats a name the roster already has', () => {
-    const picked = pickUnusedNames(['Alma', 'Bruno', 'Camila'], [' alma'], 2);
+    const picked = pickUnusedNames(['Alma', 'Bruno', 'Camila', 'Tomas'], [' alma', 'Tomás'], 4);
     expect([...picked].sort()).toEqual(['Bruno', 'Camila']);
   });
 

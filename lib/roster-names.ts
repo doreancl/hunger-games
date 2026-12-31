@@ -11,6 +11,11 @@ export function parseRosterNames(text: string): string[] {
     .filter((name) => name !== '');
 }
 
+/** "Tomás" and "tomas " read as the same tribute. */
+function comparableName(name: string): string {
+  return name.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 /** Picks up to `count` random names from the pool that the roster does not use yet. */
 export function pickUnusedNames(
   pool: readonly string[],
@@ -18,8 +23,8 @@ export function pickUnusedNames(
   count: number,
   random: () => number = Math.random
 ): string[] {
-  const used = new Set(usedNames.map((name) => name.trim().toLowerCase()));
-  const available = pool.filter((name) => !used.has(name.toLowerCase()));
+  const used = new Set(usedNames.map(comparableName));
+  const available = pool.filter((name) => !used.has(comparableName(name)));
   const picked: string[] = [];
   while (picked.length < count && available.length > 0) {
     picked.push(...available.splice(Math.floor(random() * available.length), 1));
