@@ -6,13 +6,16 @@ import {
 } from '@/lib/domain/franchise-catalog';
 import {
   deriveCatalogSelectionFromRoster,
-  getSetupRosterPreview
+  getSetupRosterPreview,
+  reconcileRosterWithMovies
 } from '@/lib/match-ux';
 
 type UseRosterSelectionArgs = {
   catalogResult: NormalizeFranchiseCatalogResult;
   selectedCharacters: string[];
   setSelectedCharacters: React.Dispatch<React.SetStateAction<string[]>>;
+  /** Old key to new key, for characters kept because another selected movie has them. */
+  onCharactersReplaced: (replacedIds: Record<string, string>) => void;
 };
 
 export type UseRosterSelectionResult = {
@@ -39,13 +42,21 @@ export type UseRosterSelectionResult = {
 export function useRosterSelection({
   catalogResult,
   selectedCharacters,
-  setSelectedCharacters
+  setSelectedCharacters,
+  onCharactersReplaced
 }: UseRosterSelectionArgs): UseRosterSelectionResult {
   const [selectedFranchiseId, setSelectedFranchiseId] = useState<string | null>(null);
   const [selectedMovieIds, setSelectedMovieIds] = useState<string[]>([]);
 
   const catalogCharacters = catalogResult.catalog.characters;
   const franchiseOptions = catalogResult.catalog.franchises;
+  const nameByCharacterId = useMemo(
+    () =>
+      new Map(
+        catalogCharacters.map((character) => [character.character_key, character.display_name])
+      ),
+    [catalogCharacters]
+  );
   const isCatalogEmpty = catalogCharacters.length === 0;
 
   const moviesForSelectedFranchise = useMemo(
@@ -108,14 +119,28 @@ export function useRosterSelection({
       return;
     }
 
-    setSelectedCharacters((previous) => {
-      const next = previous.filter(
-        (characterId) =>
-          characterId.startsWith('custom-') || selectableCharacterIdSet.has(characterId)
-      );
-      return next.length === previous.length ? previous : next;
-    });
-  }, [selectableCharacterIdSet, selectedFranchiseId, setSelectedCharacters]);
+    const { roster, replacedIds } = reconcileRosterWithMovies(
+      selectedCharacters,
+      selectableCharacters,
+      (characterId) => nameByCharacterId.get(characterId)
+    );
+    if (Object.keys(replacedIds).length > 0) {
+      onCharactersReplaced(replacedIds);
+    }
+    if (
+      roster.length !== selectedCharacters.length ||
+      roster.some((characterId, index) => characterId !== selectedCharacters[index])
+    ) {
+      setSelectedCharacters(roster);
+    }
+  }, [
+    nameByCharacterId,
+    onCharactersReplaced,
+    selectableCharacters,
+    selectedCharacters,
+    selectedFranchiseId,
+    setSelectedCharacters
+  ]);
 
   useEffect(() => {
     if (!selectedFranchiseId) {

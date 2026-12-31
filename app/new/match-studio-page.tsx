@@ -234,6 +234,16 @@ export function MatchStudioPage({
   const isSessionView = sessionMatchId !== null;
 
   const catalogCharacters = catalogResult.catalog.characters;
+  const moveNameOverrides = useCallback((replacedIds: Record<string, string>) => {
+    setRosterNameOverrides((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).map(([characterId, name]) => [
+          replacedIds[characterId] ?? characterId,
+          name
+        ])
+      )
+    );
+  }, []);
   const {
     selectedFranchiseId,
     selectedMovieIds,
@@ -254,7 +264,8 @@ export function MatchStudioPage({
   } = useRosterSelection({
     catalogResult,
     selectedCharacters,
-    setSelectedCharacters
+    setSelectedCharacters,
+    onCharactersReplaced: moveNameOverrides
   });
   const characterById = useMemo(
     () =>
@@ -721,9 +732,8 @@ export function MatchStudioPage({
   }
 
   function addRosterNames(names: string[]) {
-    const timestamp = Date.now();
     const entries = names.map((name, index) => {
-      const generatedId = createBrowserUuid() ?? `${timestamp}`;
+      const generatedId = createBrowserUuid() ?? Math.random().toString(16).slice(2);
       return [`custom-${generatedId.slice(0, 8)}-${index}`, name] as const;
     });
     setRosterNameOverrides((current) => ({ ...current, ...Object.fromEntries(entries) }));

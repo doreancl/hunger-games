@@ -12,6 +12,7 @@ import {
   phaseLabel,
   pruneSelectedCharacters,
   quickAccessMatches,
+  reconcileRosterWithMovies,
   resolveMatchEditorMode,
   shortId,
   sortByUpdatedAt,
@@ -272,5 +273,26 @@ describe('match ux helpers', () => {
       selectedFranchiseId: 'sw',
       selectedMovieIds: ['sw-anh', 'sw-esb']
     });
+  });
+});
+
+describe('reconcileRosterWithMovies', () => {
+  const names: Record<string, string> = { 'm1-percy': 'Percy', 'm2-percy': 'percy ', 'm1-luke': 'Luke' };
+  const reconcile = (roster: string[]) =>
+    reconcileRosterWithMovies(
+      roster,
+      [{ character_key: 'm2-percy', display_name: names['m2-percy'] }],
+      (characterId) => names[characterId]
+    );
+
+  it('keeps a character that another selected movie still has', () => {
+    expect(reconcile(['custom-1', 'm1-percy', 'm1-luke', 'unknown'])).toEqual({
+      roster: ['custom-1', 'm2-percy'],
+      replacedIds: { 'm1-percy': 'm2-percy' }
+    });
+  });
+
+  it('does not repeat a character present under both keys', () => {
+    expect(reconcile(['m2-percy', 'm1-percy']).roster).toEqual(['m2-percy']);
   });
 });

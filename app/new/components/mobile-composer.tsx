@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowUp, Check, Dices, Play, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useKeyboardInset } from '@/app/components/mobile-keyboard';
@@ -75,6 +76,19 @@ export function MobileComposer(props: MobileComposerProps) {
     previousCountRef.current = count;
   }, [count]);
 
+  const latestPropsRef = useRef(props);
+  useLayoutEffect(() => {
+    latestPropsRef.current = props;
+  });
+
+  /** Saves a name typed but not sent yet, then acts on the roster that includes it. */
+  function withPendingText(action: (latest: MobileComposerProps) => void) {
+    if (text !== '' || activeEditingId) {
+      flushSync(() => submit(text));
+    }
+    action(latestPropsRef.current);
+  }
+
   function submit(raw: string) {
     const names = parseRosterNames(raw);
     if (activeEditingId) {
@@ -119,8 +133,12 @@ export function MobileComposer(props: MobileComposerProps) {
   });
 
   function startEditing(characterId: string) {
-    setEditingId(characterId);
-    setText(characterName(characterId));
+    if (characterId !== activeEditingId) {
+      withPendingText((latest) => {
+        setEditingId(characterId);
+        setText(latest.characterName(characterId));
+      });
+    }
     inputRef.current?.focus();
   }
 
@@ -132,7 +150,7 @@ export function MobileComposer(props: MobileComposerProps) {
             type="button"
             aria-pressed={selectedFranchiseId === null}
             className={cn(chipClassName, selectedFranchiseId === null && activeChipClassName)}
-            onClick={() => props.onSelectSource(null)}
+            onClick={() => withPendingText((latest) => latest.onSelectSource(null))}
           >
             {t.composer.ownNames}
           </button>
@@ -146,7 +164,7 @@ export function MobileComposer(props: MobileComposerProps) {
                 className={cn(chipClassName, active && activeChipClassName)}
                 onClick={() => {
                   if (!active) {
-                    props.onSelectSource(franchise.franchise_id);
+                    withPendingText((latest) => latest.onSelectSource(franchise.franchise_id));
                   }
                 }}
               >
@@ -172,7 +190,9 @@ export function MobileComposer(props: MobileComposerProps) {
                       chipClassName,
                       active ? activeChipClassName : 'border-dashed text-muted-foreground'
                     )}
-                    onClick={() => props.onToggleMovie(movie.movie_id)}
+                    onClick={() =>
+                      withPendingText((latest) => latest.onToggleMovie(movie.movie_id))
+                    }
                   >
                     {active ? <Check className="size-4" aria-hidden="true" /> : null}
                     {shortMovieTitle(movie.movie_title, franchiseName)}
@@ -190,13 +210,23 @@ export function MobileComposer(props: MobileComposerProps) {
               type="button"
               variant="outline"
               className="h-10"
-              onClick={() => props.onFillRandom(missing)}
+              onClick={() =>
+                withPendingText((latest) =>
+                  latest.onFillRandom(Math.max(0, MIN_ROSTER_SIZE - latest.characterIds.length))
+                )
+              }
             >
               <Dices data-icon="inline-start" aria-hidden="true" />
               {t.composer.fillRandom(missing)}
             </Button>
           ) : props.hasRosterChanges ? (
-            <ResetRosterButton onReset={props.onReset} />
+            <ResetRosterButton
+              onReset={() => {
+                setEditingId(null);
+                setText('');
+                props.onReset();
+              }}
+            />
           ) : null}
         </div>
 
@@ -266,7 +296,6 @@ export function MobileComposer(props: MobileComposerProps) {
             className="h-10 min-w-0 flex-1 resize-none overflow-hidden whitespace-nowrap bg-transparent py-2 leading-6 text-foreground outline-none placeholder:text-muted-foreground"
             aria-label={activeEditingId ? t.composer.renameAria : t.composer.inputAria}
             placeholder={t.composer.placeholder}
-            enterKeyHint={activeEditingId ? 'done' : 'next'}
             autoComplete="off"
             value={text}
             onChange={(event) => onTextChange(event.target.value)}
@@ -320,7 +349,14 @@ export function MobileComposer(props: MobileComposerProps) {
               className="h-12 px-5 text-base font-bold"
               aria-label={t.setup.startAria}
               disabled={props.isBusy}
-              onClick={props.onStart}
+              onClick={() =>
+                withPendingText((latest) => {
+                  // The pending name can push the roster over the maximum.
+                  if (latest.canStart) {
+                    latest.onStart();
+                  }
+                })
+              }
             >
               <Play data-icon="inline-start" aria-hidden="true" />
               {t.setup.start}

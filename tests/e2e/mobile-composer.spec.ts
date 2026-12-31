@@ -91,3 +91,41 @@ test('MC-06 a list pasted before the page finishes loading is not lost', async (
   await expect(tributes(page)).toHaveText(['Ana', 'Beto'], { timeout: 20000 });
   await expect(nameInput(page)).toHaveValue('');
 });
+
+test('MC-07 dropping a movie keeps the characters other selected movies share', async ({ page }) => {
+  await page.getByRole('button', { name: 'Percy Jackson' }).tap();
+  await expect(count(page)).toHaveText('18 tributos');
+  await page.getByRole('button', { name: 'Editar nombre Percy Jackson' }).tap();
+  await nameInput(page).fill('Percy el grande\n');
+
+  await page.getByRole('button', { name: /The Lightning Thief$/ }).tap();
+  await expect(tributes(page).filter({ hasText: 'Percy el grande' })).toHaveCount(1);
+  await expect(tributes(page).filter({ hasText: 'Annabeth' })).toHaveCount(1);
+  await expect(start(page)).toBeInViewport();
+});
+
+test('MC-08 text not sent yet is saved before acting on the roster', async ({ page }) => {
+  await nameInput(page).fill(`${FRIENDS.slice(0, 9).join('\n')}\n`);
+  await nameInput(page).fill('Juan');
+  await page.getByRole('button', { name: 'Editar nombre Ana' }).tap();
+  await expect(tributes(page)).toHaveCount(10);
+  await expect(nameInput(page)).toHaveValue('Ana');
+
+  await nameInput(page).fill('Anita');
+  const created = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().endsWith('/api/matches')
+  );
+  await start(page).tap();
+  const { participant_names: names } = (await created).postDataJSON() as {
+    participant_names: string[];
+  };
+  expect(names).toEqual(['Anita', ...FRIENDS.slice(1, 10)]);
+});
+
+test('MC-09 changing saga while renaming does not leave the name behind', async ({ page }) => {
+  await page.getByRole('button', { name: 'Star Wars' }).tap();
+  await page.getByRole('button', { name: 'Editar nombre Luke Skywalker' }).tap();
+  await page.getByRole('button', { name: 'Harry Potter' }).tap();
+  await expect(nameInput(page)).toHaveValue('');
+  await expect(tributes(page).filter({ hasText: 'Luke' })).toHaveCount(0);
+});
