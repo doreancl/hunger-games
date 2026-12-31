@@ -222,6 +222,7 @@ export function MatchStudioPage({
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [hasHydrated, setHasHydrated] = useState(false);
   const [hasLoadedLocalState, setHasLoadedLocalState] = useState(false);
+  const [isSetupSettled, setIsSetupSettled] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [latestFeedEventId, setLatestFeedEventId] = useState<string | null>(null);
   const [hasAutoResumed, setHasAutoResumed] = useState(false);
@@ -620,6 +621,14 @@ export function MatchStudioPage({
 
     clearEditorStateForNewMatch();
   }, [clearEditorStateForNewMatch, hasHydrated, isBusy, isSessionView]);
+
+  // Declared after the two effects above, which clear the setup on load: from here on it is safe
+  // to add tributes.
+  useEffect(() => {
+    if (hasHydrated) {
+      setIsSetupSettled(true);
+    }
+  }, [hasHydrated]);
 
   const persistLocalMatches = useCallback((nextMatches: LocalMatchSummary[]) => {
     setLocalMatches(nextMatches);
@@ -1528,7 +1537,7 @@ export function MatchStudioPage({
             <>
               {!isCatalogEmpty ? (
                 <MobileComposer
-                  isReady={hasLoadedLocalState}
+                  isReady={isSetupSettled}
                   franchises={franchiseOptions}
                   selectedFranchiseId={selectedFranchiseId}
                   onSelectSource={selectMobileSource}

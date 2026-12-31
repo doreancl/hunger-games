@@ -12,7 +12,7 @@ import { parseRosterNames } from '@/lib/roster-names';
 import { cn } from '@/lib/utils';
 
 type MobileComposerProps = {
-  /** The page has loaded its saved state and will not reset the roster any more. */
+  /** The page has finished its load-time resets of the roster. */
   isReady: boolean;
   franchises: { franchise_id: string; franchise_name: string }[];
   selectedFranchiseId: string | null;
@@ -50,7 +50,7 @@ function shortMovieTitle(title: string, franchiseName: string | undefined): stri
  * start button, so neither is ever off-screen. Wider screens use CatalogSelection + RosterPreview.
  */
 export function MobileComposer(props: MobileComposerProps) {
-  const { characterIds, characterName, selectedFranchiseId } = props;
+  const { characterIds, characterName, isReady, selectedFranchiseId } = props;
   const t = useMessages();
   const [text, setText] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -90,6 +90,11 @@ export function MobileComposer(props: MobileComposerProps) {
   }
 
   function submit(raw: string) {
+    if (!isReady) {
+      earlyTextRef.current += `${raw}\n`;
+      setText('');
+      return;
+    }
     const names = parseRosterNames(raw);
     if (activeEditingId) {
       const [name, ...rest] = names;
@@ -115,22 +120,29 @@ export function MobileComposer(props: MobileComposerProps) {
     }
   }
 
-  // On a slow connection the field is usable before React is. Read what was typed until then on
-  // mount, because the next render resets the field, and use it once the roster is settled.
-  const { isReady } = props;
+  // On a slow connection the field is usable before the page is. earlyTextRef holds, in the order
+  // it was typed, what came before React mounted (the next render would reset the field) and any
+  // names sent before the page was ready (see submit).
   useEffect(() => {
-    earlyTextRef.current = inputRef.current?.value ?? '';
+    const input = inputRef.current;
+    if (input && input.value !== '') {
+      earlyTextRef.current = input.value;
+      input.value = '';
+    }
   }, []);
   useEffect(() => {
-    const early = earlyTextRef.current;
-    if (!isReady || early === '') {
+    if (!isReady || earlyTextRef.current === '') {
       return;
     }
+    const early = earlyTextRef.current + text;
     earlyTextRef.current = '';
-    if (text === '') {
-      onTextChange(early);
+    if (early.includes('\n')) {
+      latestPropsRef.current.onAddNames(parseRosterNames(early));
+      setText('');
+    } else {
+      setText(early);
     }
-  });
+  }, [isReady, text]);
 
   function startEditing(characterId: string) {
     if (characterId !== activeEditingId) {
@@ -148,6 +160,7 @@ export function MobileComposer(props: MobileComposerProps) {
         <div className={chipRowClassName} role="group" aria-label={t.composer.source}>
           <button
             type="button"
+            disabled={!isReady}
             aria-pressed={selectedFranchiseId === null}
             className={cn(chipClassName, selectedFranchiseId === null && activeChipClassName)}
             onClick={() => withPendingText((latest) => latest.onSelectSource(null))}
@@ -160,6 +173,7 @@ export function MobileComposer(props: MobileComposerProps) {
               <button
                 key={franchise.franchise_id}
                 type="button"
+                disabled={!isReady}
                 aria-pressed={active}
                 className={cn(chipClassName, active && activeChipClassName)}
                 onClick={() => {
@@ -210,6 +224,7 @@ export function MobileComposer(props: MobileComposerProps) {
               type="button"
               variant="outline"
               className="h-10"
+              disabled={!isReady}
               onClick={() =>
                 withPendingText((latest) =>
                   latest.onFillRandom(Math.max(0, MIN_ROSTER_SIZE - latest.characterIds.length))

@@ -129,3 +129,26 @@ test('MC-09 changing saga while renaming does not leave the name behind', async 
   await expect(nameInput(page)).toHaveValue('');
   await expect(tributes(page).filter({ hasText: 'Luke' })).toHaveCount(0);
 });
+
+test('MC-10 names sent while the page finishes loading are kept once', async ({ page }) => {
+  // Sends the list at the first moment React listens, before the load-time resets of the roster.
+  await page.addInitScript(() => {
+    const send = () => {
+      const field = document.querySelector<HTMLTextAreaElement>('[data-keyboard-dock] textarea');
+      if (!field || !Object.keys(field).some((key) => key.startsWith('__reactProps'))) {
+        setTimeout(send, 0);
+        return;
+      }
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        field,
+        'Ana\nBeto'
+      );
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    send();
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.goto('/');
+  await expect(tributes(page)).toHaveText(['Ana', 'Beto'], { timeout: 20000 });
+});
