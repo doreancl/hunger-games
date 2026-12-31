@@ -74,3 +74,20 @@ test('MC-05 a list over the maximum says how many to remove instead of dropping 
   await expect(page.getByRole('button', { name: 'Sobran 2' })).toBeInViewport();
   await expect(start(page)).toBeHidden();
 });
+
+test('MC-06 a list pasted before the page finishes loading is not lost', async ({ page }) => {
+  let releaseScripts = () => {};
+  const scriptsReleased = new Promise<void>((resolve) => {
+    releaseScripts = resolve;
+  });
+  await page.route('**/_next/static/**/*.js*', async (route) => {
+    await scriptsReleased;
+    await route.continue();
+  });
+
+  await page.goto('/', { waitUntil: 'commit' });
+  await nameInput(page).fill('Ana\nBeto');
+  releaseScripts();
+  await expect(tributes(page)).toHaveText(['Ana', 'Beto'], { timeout: 20000 });
+  await expect(nameInput(page)).toHaveValue('');
+});

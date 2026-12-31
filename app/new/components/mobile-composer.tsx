@@ -11,6 +11,8 @@ import { parseRosterNames } from '@/lib/roster-names';
 import { cn } from '@/lib/utils';
 
 type MobileComposerProps = {
+  /** The page has loaded its saved state and will not reset the roster any more. */
+  isReady: boolean;
   franchises: { franchise_id: string; franchise_name: string }[];
   selectedFranchiseId: string | null;
   onSelectSource: (franchiseId: string | null) => void;
@@ -53,6 +55,7 @@ export function MobileComposer(props: MobileComposerProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const lastTributeRef = useRef<HTMLLIElement | null>(null);
+  const earlyTextRef = useRef('');
   const previousCountRef = useRef(characterIds.length);
   const keyboardInset = useKeyboardInset();
 
@@ -88,6 +91,32 @@ export function MobileComposer(props: MobileComposerProps) {
     setEditingId(null);
     setText('');
   }
+
+  function onTextChange(value: string) {
+    // Covers both the Enter key and a pasted list.
+    if (value.includes('\n')) {
+      submit(value);
+    } else {
+      setText(value);
+    }
+  }
+
+  // On a slow connection the field is usable before React is. Read what was typed until then on
+  // mount, because the next render resets the field, and use it once the roster is settled.
+  const { isReady } = props;
+  useEffect(() => {
+    earlyTextRef.current = inputRef.current?.value ?? '';
+  }, []);
+  useEffect(() => {
+    const early = earlyTextRef.current;
+    if (!isReady || early === '') {
+      return;
+    }
+    earlyTextRef.current = '';
+    if (text === '') {
+      onTextChange(early);
+    }
+  });
 
   function startEditing(characterId: string) {
     setEditingId(characterId);
@@ -240,15 +269,7 @@ export function MobileComposer(props: MobileComposerProps) {
             enterKeyHint={activeEditingId ? 'done' : 'next'}
             autoComplete="off"
             value={text}
-            onChange={(event) => {
-              const { value } = event.target;
-              // Covers both the Enter key and a pasted list.
-              if (value.includes('\n')) {
-                submit(value);
-              } else {
-                setText(value);
-              }
-            }}
+            onChange={(event) => onTextChange(event.target.value)}
           />
           <button
             type="submit"

@@ -1518,6 +1518,7 @@ export function MatchStudioPage({
             <>
               {!isCatalogEmpty ? (
                 <MobileComposer
+                  isReady={hasLoadedLocalState}
                   franchises={franchiseOptions}
                   selectedFranchiseId={selectedFranchiseId}
                   onSelectSource={selectMobileSource}
