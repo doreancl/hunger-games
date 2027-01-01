@@ -152,3 +152,30 @@ test('MC-10 names sent while the page finishes loading are kept once', async ({ 
   await page.goto('/');
   await expect(tributes(page)).toHaveText(['Ana', 'Beto'], { timeout: 20000 });
 });
+
+for (const path of ['/', '/en', '/pt', '/sessions']) {
+  test(`MC-11 the site menu fits on one line, aligned with the page, at ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 664 });
+    await page.goto(path);
+    const layout = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const items = [...document.querySelectorAll('body > header a, body > header button')];
+      return {
+        pageWidth: document.documentElement.scrollWidth,
+        logoLeft: box('body > header a').left,
+        titleLeft: box('main h1').left,
+        centers: new Set(
+          items.map((item) => {
+            const { top, height } = item.getBoundingClientRect();
+            return Math.round(top + height / 2);
+          })
+        ).size,
+        smallest: Math.min(...items.map((item) => item.getBoundingClientRect().height))
+      };
+    });
+    expect(layout.pageWidth).toBe(320);
+    expect(layout.logoLeft).toBe(layout.titleLeft);
+    expect(layout.centers).toBe(1);
+    expect(layout.smallest).toBeGreaterThanOrEqual(44);
+  });
+}

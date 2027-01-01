@@ -35,9 +35,12 @@ type MobileComposerProps = {
 
 const chipRowClassName =
   '-mx-3 flex gap-2 overflow-x-auto px-3 py-0.5 [scrollbar-width:none] sm:-mx-6 sm:px-6';
+// `!`: the Eng Runbook theme squares every button.
 const chipClassName =
-  'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const activeChipClassName = 'border-primary bg-primary/15';
+  'inline-flex h-10 shrink-0 items-center gap-1.5 !rounded-full border px-4 text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring';
+// color-mix: the theme colors are plain CSS variables, so `bg-primary/15` generates nothing.
+const activeChipClassName =
+  'border-primary bg-[color-mix(in_srgb,var(--cta-a)_15%,transparent)]';
 
 /** "The Hunger Games: Catching Fire" reads "Catching Fire" under the Hunger Games chip. */
 function shortMovieTitle(title: string, franchiseName: string | undefined): string {

@@ -68,7 +68,7 @@ const es = {
   history: {
     h1: 'historial',
     h1Sr: ' de partidas',
-    archiveTitle: 'Match archive',
+    archiveTitle: 'Archivo de partidas',
     archiveIntroStrong: 'historial',
     archiveIntro: ' guarda las partidas locales que puedes reanudar, duplicar o cerrar cuando la simulacion ya termino.',
     archiveFilters:
@@ -102,9 +102,9 @@ const es = {
     resume: 'Reanudar'
   },
   help: {
-    title: 'Help',
+    title: 'Ayuda',
     description: 'Cuéntanos qué funcionó o qué mejorarías de la experiencia.',
-    close: 'Cerrar help',
+    close: 'Cerrar ayuda',
     rating: 'Evaluacion',
     ratingSad: 'Malo',
     ratingNeutral: 'Normal',
@@ -125,7 +125,7 @@ const es = {
     ariaLabel: 'Navegacion principal',
     newMatch: 'Nueva',
     history: 'Historial',
-    help: 'Help',
+    help: 'Ayuda',
     language: 'Idioma',
     theme: 'Tema',
     themeAria: 'Selector global de tema'

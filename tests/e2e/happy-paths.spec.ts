@@ -254,7 +254,7 @@ test('HP-13 error messages use the theme error color', async ({ page }) => {
 
   // The mobile setup composer is a textarea too, so look inside the dialog only.
   const message = page.getByRole('dialog').locator('textarea');
-  await clickUntilVisible(page.getByRole('button', { name: 'Help' }), message);
+  await clickUntilVisible(page.getByRole('button', { name: 'Ayuda' }), message);
   await message.fill('Un mensaje de prueba suficientemente largo');
   await page.getByRole('button', { name: 'Enviar' }).click();
 

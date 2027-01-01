@@ -1364,8 +1364,8 @@ export function MatchStudioPage({
       aria-busy={isTransitioning}
     >
       <div className="mx-auto grid max-w-[1180px] gap-5">
-        <header className="grid border-b pb-7 transition-colors">
-          <h1 className="m-0 text-xl font-extrabold leading-[0.95] tracking-[-0.04em] text-foreground">
+        <header className="grid transition-colors md:border-b md:pb-7">
+          <h1 className="m-0 text-xl font-extrabold leading-tight tracking-[-0.03em] text-foreground">
             {runtime ? t.home.h1Runtime : t.home.h1Setup}
           </h1>
           {!runtime ? (

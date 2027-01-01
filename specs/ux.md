@@ -12,6 +12,7 @@ Runtime surfaces should read like a compact operations runbook: event type is a 
 - New match (tablet and desktop): after the title, show an onboarding box with visible steps; yellow when setup is incomplete, green when ready.
 - New match: visible CTA is `Iniciar`; other actions do not compete.
 - Setup: `Franquicia y catalogo` and `Roster generado` live in 2 columns from tablet width up.
+- Header: one line at every width, aligned with the page content. The current section has an underline; on phones Help is an icon. New texts follow the page language.
 - Setup on phones: a dock fixed to the bottom, above the keyboard, holds the name field (accepts a pasted list) and `Iniciar`; until the roster is valid the button says how many tributes are missing or extra.
 - Setup on phones: choosing a saga adds all its movies, already checked, and keeps the names the person typed.
 - History: compact table with filters and `Reanudar`/`Resumen`, `Duplicar`, and `Eliminar` actions.

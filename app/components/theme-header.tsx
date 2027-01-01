@@ -48,12 +48,20 @@ function useLobbyTheme(): {
   return { theme, onSwapTheme };
 }
 
+const navItemClassName =
+  'relative flex items-center whitespace-nowrap px-2 text-[15px] font-medium text-muted-foreground no-underline outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring min-[360px]:px-2.5 sm:px-3';
+/** The underline sits on the header's bottom border. `!`: the theme also colors muted text. */
+const activeNavItemClassName =
+  "!text-foreground after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:bg-primary after:content-[''] min-[360px]:after:inset-x-2.5 sm:after:inset-x-3";
+
 export function ThemeHeader() {
   const pathname = usePathname();
   const [helpOpen, setHelpOpen] = useState(false);
   const locale = useLocale();
   const t = useMessages();
   const homePath = localeHomePath(locale);
+  const isNewMatch = pathname === homePath || pathname.startsWith('/sessions/');
+  const isHistory = pathname === '/sessions';
 
   useEffect(() => {
     function onOpenHelpFeedback(): void {
@@ -67,42 +75,39 @@ export function ThemeHeader() {
   }, []);
 
   return (
-    <header className="static bg-background transition-colors">
-      <div className="flex  flex-wrap items-end gap-3 px-7 pb-5 pt-6">
+    <header className="border-b bg-background px-3 transition-colors sm:px-6">
+      <div className="mx-auto flex h-14 max-w-[1180px] items-stretch justify-between gap-2">
         <Link
           href={homePath}
-          className="font-mono text-base font-semibold uppercase tracking-[0.06em] text-muted-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="flex items-center whitespace-nowrap rounded-md text-base font-extrabold tracking-[-0.02em] text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           Hunger Games
         </Link>
 
-        <nav className="ml-auto flex flex-wrap gap-1.5" aria-label={t.nav.ariaLabel}>
+        <nav className="-mr-3 flex items-stretch sm:gap-2" aria-label={t.nav.ariaLabel}>
           <Link
             href={homePath}
-            className={cn(
-              'rounded-full px-3 py-1.5 font-mono text-sm font-semibold uppercase tracking-[0.04em] text-muted-foreground no-underline outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-              (pathname === homePath || pathname.startsWith('/sessions/')) &&
-                'border border-primary/30 bg-primary/10 text-primary'
-            )}
+            aria-current={isNewMatch ? 'page' : undefined}
+            className={cn(navItemClassName, isNewMatch && activeNavItemClassName)}
           >
             {t.nav.newMatch}
           </Link>
           <Link
             href="/sessions"
-            className={cn(
-              'rounded-full px-3 py-1.5 font-mono text-sm font-semibold uppercase tracking-[0.04em] text-muted-foreground no-underline outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-              pathname === '/sessions' && 'border border-primary/30 bg-primary/10 text-primary'
-            )}
+            aria-current={isHistory ? 'page' : undefined}
+            className={cn(navItemClassName, isHistory && activeNavItemClassName)}
           >
             {t.nav.history}
           </Link>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-sm font-semibold uppercase tracking-[0.04em] text-muted-foreground no-underline outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className={cn(navItemClassName, 'min-w-11 justify-center')}
+            aria-label={t.nav.help}
             onClick={() => setHelpOpen(true)}
           >
-            <HelpCircle className="size-3.5" aria-hidden="true" />
-            {t.nav.help}
+            <HelpCircle className="size-5 sm:hidden" aria-hidden="true" />
+            {/* A span: the Eng Runbook theme sets its own text size on buttons. */}
+            <span className="text-[15px] max-sm:hidden">{t.nav.help}</span>
           </button>
         </nav>
       </div>
