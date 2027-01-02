@@ -12,6 +12,7 @@ import {
   phaseLabel,
   pruneSelectedCharacters,
   quickAccessMatches,
+  reconcileRosterWithMovies,
   resolveMatchEditorMode,
   shortId,
   sortByUpdatedAt,
@@ -100,7 +101,7 @@ describe('match ux helpers', () => {
     expect(statusPriority('setup')).toBeLessThan(statusPriority('finished'));
   });
 
-  it('filters by status and search text (id/seed/short id)', () => {
+  it('filters by status and search text (id/short id)', () => {
     const running = buildMatch('abcdef1234567890', {
       turn_number: 2,
       cycle_phase: 'day',
@@ -114,7 +115,8 @@ describe('match ux helpers', () => {
     });
     const setup = buildMatch('setup-1');
 
-    expect(filterAndSortMatches([running, setup], 'seed-x', 'all').map((m) => m.id)).toEqual([
+    expect(filterAndSortMatches([running, setup], 'seed-x', 'all')).toEqual([]);
+    expect(filterAndSortMatches([running, setup], running.id, 'all').map((m) => m.id)).toEqual([
       running.id
     ]);
     expect(filterAndSortMatches([running, setup], shortId(running.id), 'all').map((m) => m.id)).toEqual([
@@ -162,10 +164,10 @@ describe('match ux helpers', () => {
   it('renders localized cycle phase labels including god_mode', () => {
     expect(phaseLabel('setup')).toBe('Setup');
     expect(phaseLabel('bloodbath')).toBe('Bloodbath');
-    expect(phaseLabel('day')).toBe('Dia');
+    expect(phaseLabel('day')).toBe('Día');
     expect(phaseLabel('night')).toBe('Noche');
     expect(phaseLabel('finale')).toBe('Finale');
-    expect(phaseLabel('god_mode')).toBe('Intervencion');
+    expect(phaseLabel('god_mode')).toBe('Intervención');
   });
 
   it('formats valid ISO date and preserves invalid values', () => {
@@ -272,5 +274,26 @@ describe('match ux helpers', () => {
       selectedFranchiseId: 'sw',
       selectedMovieIds: ['sw-anh', 'sw-esb']
     });
+  });
+});
+
+describe('reconcileRosterWithMovies', () => {
+  const names: Record<string, string> = { 'm1-percy': 'Percy', 'm2-percy': 'percy ', 'm1-luke': 'Luke' };
+  const reconcile = (roster: string[]) =>
+    reconcileRosterWithMovies(
+      roster,
+      [{ character_key: 'm2-percy', display_name: names['m2-percy'] }],
+      (characterId) => names[characterId]
+    );
+
+  it('keeps a character that another selected movie still has', () => {
+    expect(reconcile(['custom-1', 'm1-percy', 'm1-luke', 'unknown'])).toEqual({
+      roster: ['custom-1', 'm2-percy'],
+      replacedIds: { 'm1-percy': 'm2-percy' }
+    });
+  });
+
+  it('does not repeat a character present under both keys', () => {
+    expect(reconcile(['m2-percy', 'm1-percy']).roster).toEqual(['m2-percy']);
   });
 });

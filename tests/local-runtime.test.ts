@@ -323,7 +323,7 @@ describe('local runtime storage', () => {
 
     expect(loadLocalRuntimeFromStorage(storage)).toEqual({
       runtime: null,
-      error: 'No fue posible leer el estado local de simulacion.'
+      error: 'No fue posible leer el estado local de simulación.'
     });
   });
 
@@ -336,7 +336,7 @@ describe('local runtime storage', () => {
 
     expect(saveLocalRuntimeToStorage(storage, buildRuntime())).toEqual({
       ok: false,
-      error: 'No fue posible guardar el estado local de simulacion.'
+      error: 'No fue posible guardar el estado local de simulación.'
     });
   });
 

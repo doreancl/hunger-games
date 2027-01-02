@@ -11,7 +11,7 @@ It lets users create matches, advance turns with dynamic tension, and resume ses
 ## What It Solves
 
 - Automatic turn-based simulation (`bloodbath -> day/night -> finale`) until one winner remains.
-- Configurable roster from `10` to `48` participants.
+- Configurable roster from `2` to `48` participants; with fewer, the setup adds random names up to `10`.
 - Progressive tension and event variety (`combat`, `alliance`, `betrayal`, `resource`, `hazard`, `surprise`).
 - Root setup screen plus history actions to resume, duplicate setup, summarize, or delete local matches.
 - Local persistence with checksum to detect corrupted snapshots.
@@ -98,7 +98,7 @@ Implementation:
 
 ## Functional Flow
 
-1. Create match setup (`/`) with roster, optional seed, and profile.
+1. Create match setup (`/`) with roster and profile.
 2. Start match (creates match + `start`).
 3. Advance live simulation automatically.
 4. View narrative feed, participant state, and tension.

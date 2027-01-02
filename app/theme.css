@@ -308,6 +308,13 @@ html[data-lobby-theme='eng-runbook'] .text-muted-foreground {
   display: none;
 }
 
+/* Room to scroll the end of the page (footer selectors) clear of the fixed mobile dock. */
+@media (max-width: 767px) {
+  body:has([data-keyboard-dock]) {
+    padding-bottom: 9rem;
+  }
+}
+
 /*
  * iOS zooms the page in when a focused control has text under 16px, and does not zoom back out.
  * `!important` outranks the per-theme and per-control text sizes.

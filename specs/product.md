@@ -14,7 +14,7 @@ Web social survival simulator: the user builds a roster, starts an automatic sim
 
 ## V1 Scope
 
-- Initial roster: 10-48 characters.
+- Initial roster: up to 48 characters, with no minimum to start. The engine needs 2, so with 0 or 1 the start adds random names up to 10.
 - Default speed: `2x`.
 - Phases: `setup`, `bloodbath`, `day`, `night`, `finale`, `finished`.
 - One primary narrative event per turn.

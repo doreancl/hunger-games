@@ -17,7 +17,7 @@ export function LanguageSwitcher() {
   return (
     <nav
       aria-label={t.nav.language}
-      className="flex items-center gap-1 text-[0.74rem] font-semibold text-muted-foreground"
+      className="flex flex-wrap items-center gap-1 text-[0.74rem] font-semibold text-muted-foreground"
       data-testid="language-switcher"
     >
       <span className="mr-1 uppercase tracking-[0.04em]">{t.nav.language}</span>

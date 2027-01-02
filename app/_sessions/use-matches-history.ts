@@ -20,7 +20,6 @@ export type HistoryRow = {
   turn: string;
   status: string;
   roster: string;
-  seed: string;
   updatedAt: string;
   settings: string;
   primaryActionLabel: string;
@@ -122,7 +121,6 @@ export function useMatchesHistory() {
           turn: t.history.turn(match.turn_number),
           status: t.labels.lobbyStatus[status],
           roster: t.history.alive(match.alive_count, match.total_participants),
-          seed: t.history.seed(match.settings.seed ?? null),
           updatedAt: dateLabel(match.updated_at, t.labels.dateLocale),
           settings: `${match.settings.simulation_speed} · ${match.settings.event_profile}`,
           primaryActionLabel: status === 'finished' ? t.history.summary : t.history.resume,

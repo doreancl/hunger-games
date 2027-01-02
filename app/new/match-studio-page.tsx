@@ -9,6 +9,8 @@ import {
   getSetupValidation,
   loadLocalMatchesFromStorage,
   MAX_ROSTER_SIZE,
+  RANDOM_ROSTER_SIZE,
+  startFillCount,
   saveLocalMatchesToStorage,
   type LocalMatchSummary
 } from '@/lib/local-matches';
@@ -58,14 +60,15 @@ import {
 } from './match-studio-logic';
 import { useRosterSelection } from './use-roster-selection';
 import { CatalogSelection } from './components/catalog-selection';
+import { MobileComposer } from './components/mobile-composer';
 import { RosterPreview } from './components/roster-preview';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { pickUnusedNames } from '@/lib/roster-names';
 import { cn } from '@/lib/utils';
 import { captureProductEvent } from '@/lib/product-analytics';
 import { getExperimentVariant } from '@/lib/posthog-client';
@@ -202,7 +205,6 @@ export function MatchStudioPage({
     normalizeCatalogWithObservability(DEFAULT_FRANCHISE_CATALOG_SOURCE, 'default_catalog_bootstrap')
   );
   const [selectedCharacters, setSelectedCharacters] = useState<string[]>(DEFAULT_CHARACTERS);
-  const [seed, setSeed] = useState('');
   const [simulationSpeed, setSimulationSpeed] = useState<SimulationSpeed>(DEFAULT_SIMULATION_SPEED);
   const [eventProfile, setEventProfile] = useState<'balanced' | 'aggressive' | 'chaotic'>(
     DEFAULT_EVENT_PROFILE
@@ -220,7 +222,9 @@ export function MatchStudioPage({
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [hasHydrated, setHasHydrated] = useState(false);
   const [hasLoadedLocalState, setHasLoadedLocalState] = useState(false);
+  const [isSetupSettled, setIsSetupSettled] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const hasFailedStartRef = useRef(false);
   const [latestFeedEventId, setLatestFeedEventId] = useState<string | null>(null);
   const [hasAutoResumed, setHasAutoResumed] = useState(false);
   const [hasAutoPrefilled, setHasAutoPrefilled] = useState(false);
@@ -232,6 +236,16 @@ export function MatchStudioPage({
   const isSessionView = sessionMatchId !== null;
 
   const catalogCharacters = catalogResult.catalog.characters;
+  const moveNameOverrides = useCallback((replacedIds: Record<string, string>) => {
+    setRosterNameOverrides((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).map(([characterId, name]) => [
+          replacedIds[characterId] ?? characterId,
+          name
+        ])
+      )
+    );
+  }, []);
   const {
     selectedFranchiseId,
     selectedMovieIds,
@@ -243,6 +257,7 @@ export function MatchStudioPage({
     isCatalogEmpty,
     onSelectFranchise,
     presetFranchise,
+    switchSource,
     toggleMovie,
     toggleCharacter,
     toggleAllCharacters,
@@ -251,7 +266,8 @@ export function MatchStudioPage({
   } = useRosterSelection({
     catalogResult,
     selectedCharacters,
-    setSelectedCharacters
+    setSelectedCharacters,
+    onCharactersReplaced: moveNameOverrides
   });
   const characterById = useMemo(
     () =>
@@ -332,7 +348,8 @@ export function MatchStudioPage({
     () => getSetupValidation(selectedCharacters),
     [selectedCharacters]
   );
-  const setupCanStart = setupValidation.is_valid && !isCatalogEmpty && !hasEmptySelectionState;
+  const setupCanStart = setupValidation.is_valid && !isCatalogEmpty && isSetupSettled;
+  const randomNamesAtStart = startFillCount(selectedCharacters.length);
 
   const aliveCount = runtime
     ? countAlive(runtimeParticipants)
@@ -435,7 +452,6 @@ export function MatchStudioPage({
     setNewRosterCharacterId(null);
     setSelectedCharacters(match.roster_character_ids);
     setSelectionFromRoster(match.roster_character_ids);
-    setSeed(match.settings.seed ?? '');
     setSimulationSpeed(match.settings.simulation_speed);
     setEventProfile(match.settings.event_profile);
     setSurpriseLevel(match.settings.surprise_level);
@@ -452,7 +468,6 @@ export function MatchStudioPage({
     setNewRosterCharacterId(null);
     setIsScratchMode(true);
     resetSelection();
-    setSeed('');
     setSimulationSpeed(DEFAULT_SIMULATION_SPEED);
     setEventProfile(DEFAULT_EVENT_PROFILE);
     setSurpriseLevel(DEFAULT_SURPRISE_LEVEL);
@@ -609,9 +624,22 @@ export function MatchStudioPage({
     if (!hasHydrated || isBusy || isSessionView) {
       return;
     }
+    if (hasFailedStartRef.current) {
+      // Keep the roster so the person can try again.
+      hasFailedStartRef.current = false;
+      return;
+    }
 
     clearEditorStateForNewMatch();
   }, [clearEditorStateForNewMatch, hasHydrated, isBusy, isSessionView]);
+
+  // Declared after the two effects above, which clear the setup on load: from here on it is safe
+  // to add tributes.
+  useEffect(() => {
+    if (hasHydrated) {
+      setIsSetupSettled(true);
+    }
+  }, [hasHydrated]);
 
   const persistLocalMatches = useCallback((nextMatches: LocalMatchSummary[]) => {
     setLocalMatches(nextMatches);
@@ -661,19 +689,14 @@ export function MatchStudioPage({
     saveLocalPrefsToStorage(window.localStorage, { autosave_enabled: nextValue });
   }
 
-  function generateSeed() {
-    const generatedSeed = createBrowserUuid();
-    if (!generatedSeed) {
-      setInfoMessage(t.notices.seedUnavailable);
-      return;
-    }
-
-    setSeed(generatedSeed.slice(0, 8));
-  }
-
   function selectFranchise(franchiseId: string) {
     setIsScratchMode(false);
     onSelectFranchise(franchiseId);
+  }
+
+  function selectMobileSource(franchiseId: string | null) {
+    setIsScratchMode(franchiseId === null);
+    switchSource(franchiseId);
   }
 
   function updateRosterCharacterName(characterId: string, name: string) {
@@ -718,6 +741,26 @@ export function MatchStudioPage({
     );
   }
 
+  /** Returns the ids of the new tributes, in the same order as the names. */
+  function addRosterNames(names: string[]): string[] {
+    const entries = names.map((name, index) => {
+      const generatedId = createBrowserUuid() ?? Math.random().toString(16).slice(2);
+      return [`custom-${generatedId.slice(0, 8)}-${index}`, name] as const;
+    });
+    setRosterNameOverrides((current) => ({ ...current, ...Object.fromEntries(entries) }));
+    setSelectedCharacters((previous) => [...previous, ...entries.map(([id]) => id)]);
+    return entries.map(([id]) => id);
+  }
+
+  function fillRosterAtRandom(count: number) {
+    const names = pickUnusedNames(
+      RANDOM_ROSTER_NAMES,
+      selectedCharacters.map(rosterCharacterName),
+      count
+    );
+    return { names, characterIds: addRosterNames(names) };
+  }
+
   function removeRosterCharacter(characterId: string) {
     setSelectedCharacters((previous) => previous.filter((id) => id !== characterId));
     setRosterNameOverrides((previous) => {
@@ -740,7 +783,7 @@ export function MatchStudioPage({
   }
 
   function generateRandomRoster() {
-    const names = [...RANDOM_ROSTER_NAMES].sort(() => Math.random() - 0.5).slice(0, 10);
+    const names = [...RANDOM_ROSTER_NAMES].sort(() => Math.random() - 0.5).slice(0, RANDOM_ROSTER_SIZE);
     const timestamp = Date.now();
     const characterIds = names.map((_, index) => {
       const generatedId = createBrowserUuid() ?? `${timestamp}-${index}`;
@@ -768,10 +811,6 @@ export function MatchStudioPage({
         setInfoMessage(t.notices.emptyCatalog);
         return;
       }
-      if (hasEmptySelectionState) {
-        setInfoMessage(t.notices.pickFranchiseForRandom);
-        return;
-      }
       setInfoMessage(t.notices.invalidConfig);
       return;
     }
@@ -779,15 +818,20 @@ export function MatchStudioPage({
     setIsBusy(true);
     setInfoMessage(null);
 
+    // The state updates of the fill arrive in the next render, so this start uses its result.
+    const fill = randomNamesAtStart > 0 ? fillRosterAtRandom(randomNamesAtStart) : null;
+    const rosterCharacterIds = [...selectedCharacters, ...(fill?.characterIds ?? [])];
+    const participantNames = [...startParticipantNames, ...(fill?.names ?? [])];
+
     try {
       const createMatchPayload: CreateMatchRequest = {
-        roster_character_ids: selectedCharacters,
-        ...(hasRosterNameOverrides ? { participant_names: startParticipantNames } : {}),
+        roster_character_ids: rosterCharacterIds,
+        ...(hasRosterNameOverrides || fill ? { participant_names: participantNames } : {}),
         settings: {
           surprise_level: surpriseLevel,
           event_profile: eventProfile,
           simulation_speed: simulationSpeed,
-          seed: seed.trim() === '' ? null : seed.trim()
+          seed: null
         }
       };
       const createResponse = await requestJson<CreateMatchResponse>('/api/matches', {
@@ -826,8 +870,8 @@ export function MatchStudioPage({
       const nowIso = new Date().toISOString();
       const newSummaryBase = createLocalMatchFromSetup(
         {
-          roster_character_ids: selectedCharacters,
-          seed: seed.trim() === '' ? null : seed.trim(),
+          roster_character_ids: rosterCharacterIds,
+          seed: null,
           simulation_speed: simulationSpeed,
           event_profile: eventProfile,
           surprise_level: surpriseLevel
@@ -854,7 +898,7 @@ export function MatchStudioPage({
           franchiseOptions.find((franchise) => franchise.franchise_id === selectedFranchiseId)
             ?.franchise_name ?? null,
         movie_count: selectedMovieIds.length,
-        roster_size: selectedCharacters.length,
+        roster_size: rosterCharacterIds.length,
         event_profile: eventProfile,
         surprise_level: surpriseLevel,
         autosave_enabled: autosaveEnabled
@@ -884,7 +928,8 @@ export function MatchStudioPage({
       router.replace(`/sessions/${matchId}`, { scroll: false });
       setInfoMessage(t.notices.started(shortId(matchId)));
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'No fue posible iniciar la simulacion.';
+      hasFailedStartRef.current = true;
+      const errorMessage = error instanceof Error ? error.message : 'No fue posible iniciar la simulación.';
       setInfoMessage(errorMessage);
       setPlaybackSpeed('pause');
     } finally {
@@ -1160,7 +1205,7 @@ export function MatchStudioPage({
         );
       }
     } catch (error) {
-      const rawMessage = error instanceof Error ? error.message : 'No fue posible avanzar la simulacion.';
+      const rawMessage = error instanceof Error ? error.message : 'No fue posible avanzar la simulación.';
       const failureKind = classifyAdvanceFailure(rawMessage);
       setPlaybackSpeed('pause');
       if (failureKind === 'SESSION_LOST') {
@@ -1321,10 +1366,12 @@ export function MatchStudioPage({
       id: 'roster',
       label: t.setup.stepRoster,
       detail:
-        selectedCharacters.length >= 10
-          ? t.setup.selectedCharacters(selectedCharacters.length)
-          : t.setup.selectedCharactersOf(selectedCharacters.length, 10),
-      isComplete: selectedCharacters.length >= 10
+        randomNamesAtStart > 0
+          ? t.composer.countWithRandom(selectedCharacters.length, randomNamesAtStart)
+          : selectedCharacters.length >= MAX_ROSTER_SIZE
+            ? t.composer.countOfMax(selectedCharacters.length, MAX_ROSTER_SIZE)
+            : t.setup.selectedCharacters(selectedCharacters.length),
+      isComplete: selectedCharacters.length <= MAX_ROSTER_SIZE
     }
   ];
 
@@ -1334,12 +1381,12 @@ export function MatchStudioPage({
       aria-busy={isTransitioning}
     >
       <div className="mx-auto grid max-w-[1180px] gap-5">
-        <header className="grid border-b pb-7 transition-colors">
-          <h1 className="m-0 text-xl font-extrabold leading-[0.95] tracking-[-0.04em] text-foreground">
+        <header className="grid transition-colors md:border-b md:pb-7">
+          <h1 className="m-0 text-xl font-extrabold leading-tight tracking-[-0.03em] text-foreground">
             {runtime ? t.home.h1Runtime : t.home.h1Setup}
           </h1>
           {!runtime ? (
-            <span className="mt-3 text-base leading-6 text-muted-foreground">
+            <span className="mt-3 text-base leading-6 text-muted-foreground max-md:hidden">
               {t.home.intro}
             </span>
           ) : null}
@@ -1384,10 +1431,13 @@ export function MatchStudioPage({
                     <span data-testid="kpi-eliminated">
                       {t.runtime.eliminated} <strong className="text-foreground">{eliminatedCount}</strong>
                     </span>{' '}
-                    |{' '}
-                    <span data-testid="kpi-speed">
-                      {t.runtime.pace}{' '}
-                      <strong className="text-foreground">{matchRunSpeedLabel}</strong>
+                    {/* On phones it would wrap alone; the playback buttons show the speed. */}
+                    <span className="max-md:hidden">
+                      |{' '}
+                      <span data-testid="kpi-speed">
+                        {t.runtime.pace}{' '}
+                        <strong className="text-foreground">{matchRunSpeedLabel}</strong>
+                      </span>
                     </span>
                   </span>
                 </div>
@@ -1505,8 +1555,33 @@ export function MatchStudioPage({
         <div className="grid gap-5">
           {!runtime && !isSessionView ? (
             <>
+              {!isCatalogEmpty ? (
+                <MobileComposer
+                  isReady={isSetupSettled}
+                  franchises={franchiseOptions}
+                  selectedFranchiseId={selectedFranchiseId}
+                  onSelectSource={selectMobileSource}
+                  movies={moviesForSelectedFranchise}
+                  selectedMovieIds={selectedMovieIds}
+                  onToggleMovie={toggleMovie}
+                  characterIds={selectedCharacters}
+                  characterName={rosterCharacterName}
+                  onAddNames={addRosterNames}
+                  onRename={updateRosterCharacterName}
+                  onRemove={removeRosterCharacter}
+                  onFillRandom={fillRosterAtRandom}
+                  hasRosterChanges={hasRosterChanges}
+                  onReset={resetRosterEdits}
+                  canStart={setupCanStart}
+                  isBusy={isBusy}
+                  onStart={() => {
+                    void onStartMatch();
+                  }}
+                />
+              ) : null}
               <div
                 className={cn(
+                  'max-md:hidden',
                   'dark-panel grid gap-4 rounded-xl border px-6 py-[22px] text-foreground md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
                   setupCanStart
                     ? 'border-[#164e3f] bg-[#10231d]'
@@ -1551,7 +1626,7 @@ export function MatchStudioPage({
               </div>
 
               <section className="grid gap-6">
-                <div className="grid gap-3">
+                <div className="grid gap-3 max-md:hidden">
                   <h2 className="m-0 flex items-baseline gap-3 font-sans text-[22px] font-bold leading-tight tracking-normal text-foreground">
                     <span className="font-mono text-xs font-bold text-muted-foreground">
                       01
@@ -1579,7 +1654,7 @@ export function MatchStudioPage({
                       </Button>
                     </div>
                   ) : (
-                    <div className="grid gap-3 md:grid-cols-[minmax(260px,1fr)_minmax(0,1.4fr)] md:items-start">
+                    <div className="grid gap-3 max-md:hidden md:grid-cols-[minmax(260px,1fr)_minmax(0,1.4fr)] md:items-start">
                       <CatalogSelection
                         franchiseOptions={franchiseOptions}
                         selectedFranchiseId={selectedFranchiseId}
@@ -1611,66 +1686,52 @@ export function MatchStudioPage({
                     </div>
                   )}
 
-                <div className="grid gap-4 rounded-xl border bg-card px-6 py-[22px] md:grid-cols-[minmax(0,1fr)_minmax(180px,240px)]">
-                  <div className="grid gap-3">
-                    <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                      {t.setup.seed}
-                      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                      <Input
-                        data-analytics-control="match_seed"
-                        value={seed}
-                        onChange={(event) => setSeed(event.target.value)}
-                        placeholder={t.setup.seedPlaceholder}
-                      />
-                      <Button type="button" onClick={generateSeed}>
-                        {t.setup.seedRandom}
-                      </Button>
-                      </div>
-                    </Label>
-
-                    {showAdvanced ? (
-                      <>
-                        <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                          {t.setup.eventProfile}
-                          <Select
-                            data-analytics-control="event_profile"
-                            value={eventProfile}
-                            onChange={(event) =>
-                              setEventProfile(event.target.value as 'balanced' | 'aggressive' | 'chaotic')
-                            }
-                          >
-                            <option value="balanced">Balanced</option>
-                            <option value="aggressive">Aggressive</option>
-                            <option value="chaotic">Chaotic</option>
-                          </Select>
-                        </Label>
-
-                        <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                          {t.setup.surpriseLevel}
-                          <Select
-                            data-analytics-control="surprise_level"
-                            value={surpriseLevel}
-                            onChange={(event) =>
-                              setSurpriseLevel(event.target.value as 'low' | 'normal' | 'high')
-                            }
-                          >
-                            <option value="low">Low</option>
-                            <option value="normal">Normal</option>
-                            <option value="high">High</option>
-                          </Select>
-                        </Label>
-                      </>
-                    ) : null}
-                  </div>
-
+                <div
+                  className={cn('grid gap-4', showAdvanced && 'rounded-xl border bg-card px-6 py-[22px]')}
+                >
                   <Button
                     variant="outline"
                     type="button"
-                    className="self-end"
+                    className="justify-self-start"
+                    aria-expanded={showAdvanced}
                     onClick={() => setShowAdvanced((current) => !current)}
                   >
                     {showAdvanced ? t.setup.hideAdvanced : t.setup.showAdvanced}
                   </Button>
+
+                  {showAdvanced ? (
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                        {t.setup.eventProfile}
+                        <Select
+                          data-analytics-control="event_profile"
+                          value={eventProfile}
+                          onChange={(event) =>
+                            setEventProfile(event.target.value as 'balanced' | 'aggressive' | 'chaotic')
+                          }
+                        >
+                          <option value="balanced">Balanced</option>
+                          <option value="aggressive">Aggressive</option>
+                          <option value="chaotic">Chaotic</option>
+                        </Select>
+                      </Label>
+
+                      <Label className="grid gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                        {t.setup.surpriseLevel}
+                        <Select
+                          data-analytics-control="surprise_level"
+                          value={surpriseLevel}
+                          onChange={(event) =>
+                            setSurpriseLevel(event.target.value as 'low' | 'normal' | 'high')
+                          }
+                        >
+                          <option value="low">Low</option>
+                          <option value="normal">Normal</option>
+                          <option value="high">High</option>
+                        </Select>
+                      </Label>
+                    </div>
+                  ) : null}
                 </div>
                 </div>
               </section>
@@ -1692,7 +1753,7 @@ export function MatchStudioPage({
               <article className={cardClassName}>
                 <h2 className={cardTitleClassName}>Feed narrativo</h2>
                 <p className={cardHintClassName}>
-                  Cada evento resume quien, que y su impacto directo en 1-2 lineas.
+                  Cada evento resume quién, qué y su impacto directo en 1-2 líneas.
                 </p>
 
               {runtimeMatch?.phase === 'running' ? (
@@ -1761,7 +1822,7 @@ export function MatchStudioPage({
                 </div>
               ) : null}
 
-              <div className="mb-5 grid gap-2 md:grid-cols-[repeat(2,minmax(0,1fr))]">
+              <div className="mb-5 mt-4 grid gap-3 md:grid-cols-[repeat(2,minmax(0,1fr))]">
                 <label className={controlLabelClassName}>
                   {t.runtime.filterCharacter}
                   <select
@@ -1930,7 +1991,11 @@ export function MatchStudioPage({
           <div
             role="status"
             aria-live="polite"
-            className="fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-lg"
+            className={cn(
+              'fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-lg',
+              // The mobile setup dock takes the bottom of the screen.
+              !runtime && 'max-md:bottom-auto max-md:top-3'
+            )}
           >
             <p className="m-0 flex-1" data-testid="info-message">
               {infoMessage}
@@ -1948,6 +2013,7 @@ export function MatchStudioPage({
 
         {!runtime ? (
           <section className="mt-5 border-t pt-8" aria-labelledby="faq-title">
+            <p className="mb-8 mt-0 text-base leading-6 text-muted-foreground md:hidden">{t.home.intro}</p>
             <div>
               <p className="mb-2 font-mono text-[0.78rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 {t.home.faqEyebrow}

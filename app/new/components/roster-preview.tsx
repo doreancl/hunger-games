@@ -1,22 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { Plus, RotateCcw, Trash2 } from 'lucide-react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger
-} from '@/components/ui/alert-dialog';
+import { Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ResetRosterButton } from './reset-roster-button';
 import { buildCharacterLabel } from '@/lib/domain/franchise-catalog';
 import type { FranchiseCharacter } from '@/lib/domain/types';
 import { MAX_ROSTER_SIZE } from '@/lib/local-matches';
@@ -270,26 +260,7 @@ export function RosterPreview(props: RosterPreviewProps) {
         )}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <Badge variant="outline">{t.roster.selectedCount(selectedCharacters.length)}</Badge>
-          {hasRosterChanges ? (
-            <AlertDialog>
-              <AlertDialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
-                <RotateCcw data-icon="inline-start" aria-hidden="true" />
-                {t.roster.reset}
-              </AlertDialogTrigger>
-              <AlertDialogContent size="sm">
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t.roster.resetTitle}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t.roster.resetDescription}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t.roster.cancel}</AlertDialogCancel>
-                  <AlertDialogAction onClick={resetRosterEdits}>{t.roster.reset}</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          ) : null}
+          {hasRosterChanges ? <ResetRosterButton onReset={resetRosterEdits} /> : null}
         </div>
       </CardContent>
     </Card>

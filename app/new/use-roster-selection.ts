@@ -6,13 +6,16 @@ import {
 } from '@/lib/domain/franchise-catalog';
 import {
   deriveCatalogSelectionFromRoster,
-  getSetupRosterPreview
+  getSetupRosterPreview,
+  reconcileRosterWithMovies
 } from '@/lib/match-ux';
 
 type UseRosterSelectionArgs = {
   catalogResult: NormalizeFranchiseCatalogResult;
   selectedCharacters: string[];
   setSelectedCharacters: React.Dispatch<React.SetStateAction<string[]>>;
+  /** Old key to new key, for characters kept because another selected movie has them. */
+  onCharactersReplaced: (replacedIds: Record<string, string>) => void;
 };
 
 export type UseRosterSelectionResult = {
@@ -27,6 +30,7 @@ export type UseRosterSelectionResult = {
   selectableCharacterIdSet: Set<string>;
   onSelectFranchise: (franchiseId: string) => void;
   presetFranchise: (franchiseId: string) => boolean;
+  switchSource: (franchiseId: string | null) => void;
   toggleMovie: (movieId: string) => void;
   generateRosterFromSelection: () => string[];
   toggleCharacter: (characterId: string) => void;
@@ -38,13 +42,21 @@ export type UseRosterSelectionResult = {
 export function useRosterSelection({
   catalogResult,
   selectedCharacters,
-  setSelectedCharacters
+  setSelectedCharacters,
+  onCharactersReplaced
 }: UseRosterSelectionArgs): UseRosterSelectionResult {
   const [selectedFranchiseId, setSelectedFranchiseId] = useState<string | null>(null);
   const [selectedMovieIds, setSelectedMovieIds] = useState<string[]>([]);
 
   const catalogCharacters = catalogResult.catalog.characters;
   const franchiseOptions = catalogResult.catalog.franchises;
+  const nameByCharacterId = useMemo(
+    () =>
+      new Map(
+        catalogCharacters.map((character) => [character.character_key, character.display_name])
+      ),
+    [catalogCharacters]
+  );
   const isCatalogEmpty = catalogCharacters.length === 0;
 
   const moviesForSelectedFranchise = useMemo(
@@ -107,14 +119,28 @@ export function useRosterSelection({
       return;
     }
 
-    setSelectedCharacters((previous) => {
-      const next = previous.filter(
-        (characterId) =>
-          characterId.startsWith('custom-') || selectableCharacterIdSet.has(characterId)
-      );
-      return next.length === previous.length ? previous : next;
-    });
-  }, [selectableCharacterIdSet, selectedFranchiseId, setSelectedCharacters]);
+    const { roster, replacedIds } = reconcileRosterWithMovies(
+      selectedCharacters,
+      selectableCharacters,
+      (characterId) => nameByCharacterId.get(characterId)
+    );
+    if (Object.keys(replacedIds).length > 0) {
+      onCharactersReplaced(replacedIds);
+    }
+    if (
+      roster.length !== selectedCharacters.length ||
+      roster.some((characterId, index) => characterId !== selectedCharacters[index])
+    ) {
+      setSelectedCharacters(roster);
+    }
+  }, [
+    nameByCharacterId,
+    onCharactersReplaced,
+    selectableCharacters,
+    selectedCharacters,
+    selectedFranchiseId,
+    setSelectedCharacters
+  ]);
 
   useEffect(() => {
     if (!selectedFranchiseId) {
@@ -151,6 +177,21 @@ export function useRosterSelection({
     setSelectedMovieIds(movieIds);
     setSelectedCharacters(roster);
     return true;
+  }, [catalogResult.catalog, setSelectedCharacters]);
+
+  // Like presetFranchise, but keeps the tributes the person typed. null leaves only those.
+  const switchSource = useCallback((franchiseId: string | null) => {
+    const movieIds = franchiseId
+      ? listFranchiseMovies(catalogResult.catalog, franchiseId).map((movie) => movie.movie_id)
+      : [];
+    const roster = buildRosterFromMovieSelection(catalogResult.catalog, franchiseId, movieIds);
+
+    setSelectedFranchiseId(franchiseId);
+    setSelectedMovieIds(movieIds);
+    setSelectedCharacters((previous) => [
+      ...previous.filter((characterId) => characterId.startsWith('custom-')),
+      ...roster
+    ]);
   }, [catalogResult.catalog, setSelectedCharacters]);
 
   const toggleMovie = useCallback((movieId: string) => {
@@ -238,6 +279,7 @@ export function useRosterSelection({
     selectableCharacterIdSet,
     onSelectFranchise,
     presetFranchise,
+    switchSource,
     toggleMovie,
     generateRosterFromSelection,
     toggleCharacter,

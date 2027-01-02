@@ -12,7 +12,7 @@
 
 - Setup is usable without external instructions.
 - Refresh does not show a white flash.
-- A 10-48 character match ends with a single winner.
+- A 2-48 character match ends with a single winner.
 - Local resume preserves settings, RNG, and state.
 - Invalid snapshot is rejected.
 - Runtime does not depend on previous server state.

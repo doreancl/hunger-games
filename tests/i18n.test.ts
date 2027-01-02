@@ -91,7 +91,6 @@ describe('messages', () => {
         expect(typeof text).toBe('string');
         expect((text as string).length).toBeGreaterThan(0);
       }
-      expect(getMessages(locale).history.seed(null)).toMatch(/Seed: /);
     }
   });
 
