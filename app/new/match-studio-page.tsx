@@ -123,11 +123,12 @@ const RANDOM_ROSTER_NAMES = [
   'Vera',
   'Zoe'
 ];
+// Mixed with the theme's ink so the text reads on both dark and light themes.
 const participantEventTagClassName: Record<'eliminated' | 'harmful' | 'beneficial' | 'neutral', string> = {
-  eliminated: 'border border-[#ef4444]/35 bg-[#ef4444]/15 text-[#fca5a5]',
-  harmful: 'border border-[#f97316]/35 bg-[#f97316]/15 text-[#fdba74]',
-  beneficial: 'border border-[#22c55e]/35 bg-[#22c55e]/15 text-[#86efac]',
-  neutral: 'border border-[#38bdf8]/35 bg-[#38bdf8]/15 text-[#7dd3fc]'
+  eliminated: 'border border-[#ef4444]/35 bg-[#ef4444]/15 text-[color:color-mix(in_srgb,#ef4444_50%,var(--ink))]',
+  harmful: 'border border-[#f97316]/35 bg-[#f97316]/15 text-[color:color-mix(in_srgb,#f97316_50%,var(--ink))]',
+  beneficial: 'border border-[#22c55e]/35 bg-[#22c55e]/15 text-[color:color-mix(in_srgb,#22c55e_50%,var(--ink))]',
+  neutral: 'border border-[#38bdf8]/35 bg-[#38bdf8]/15 text-[color:color-mix(in_srgb,#38bdf8_50%,var(--ink))]'
 };
 const eventTypeStyle: Record<EventType, { item: string; label: string }> = {
   combat: {
@@ -305,8 +306,11 @@ export function MatchStudioPage({
     [characterById]
   );
   const displayCharacterName = useCallback(
-    (characterId: string): string =>
-      runtimeParticipantByCharacterId.get(characterId)?.display_name ?? characterName(characterId),
+    (characterId: string): string => {
+      // A match started without typed names carries the character id as the display name.
+      const name = runtimeParticipantByCharacterId.get(characterId)?.display_name;
+      return name && name !== characterId ? name : characterName(characterId);
+    },
     [characterName, runtimeParticipantByCharacterId]
   );
   const displayEventText = useCallback(
@@ -1963,10 +1967,10 @@ export function MatchStudioPage({
                     {participantStatusList.map((participant) => {
                         const statusClassName =
                           participant.status === 'alive'
-                            ? 'text-[#6ee7b7]'
+                            ? 'text-[color:var(--positive)]'
                             : participant.status === 'injured'
-                              ? 'text-[#fbbf24]'
-                              : 'text-[#f87171]';
+                              ? 'text-[color:color-mix(in_srgb,#f59e0b_50%,var(--ink))]'
+                              : 'text-[color:var(--danger)]';
 
                         return (
                           <li
@@ -1974,7 +1978,7 @@ export function MatchStudioPage({
                             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-secondary px-3 py-2.5 font-mono text-[0.86rem]"
                           >
                             <span className="truncate font-semibold text-foreground">
-                              {participant.display_name}
+                              {displayCharacterName(participant.character_id)}
                             </span>
                             <span className={cn('text-right font-semibold', statusClassName)}>
                               {t.labels.participantStatus[participant.status]} · {participant.current_health}

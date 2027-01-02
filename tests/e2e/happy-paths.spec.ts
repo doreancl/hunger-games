@@ -244,6 +244,15 @@ test('HP-15 duplicates a saved match from history into a ready-to-start setup', 
   expect(await getRuntimeTurn(page)).toBeGreaterThanOrEqual(expectedTurn);
 });
 
+test('HP-16 a saga match shows character names, not catalog ids', async ({ page }) => {
+  await startSimulation(page, 'arena-hp16', '4x');
+  await expect.poll(() => getRuntimeTurn(page), { timeout: 15000 }).toBeGreaterThanOrEqual(3);
+
+  const main = page.getByRole('main');
+  await expect(main.getByRole('listitem').filter({ hasText: 'Luke Skywalker' }).first()).toBeVisible();
+  await expect(main).not.toContainText(/\bsw-[a-z0-9]+/);
+});
+
 test('HP-06 turns autosave off and removes active runtime + match summary', async ({ page }) => {
   await startSimulation(page, 'arena-hp06');
 
