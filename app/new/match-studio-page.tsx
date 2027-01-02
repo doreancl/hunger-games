@@ -22,6 +22,7 @@ import {
   type LocalRuntimeSnapshot,
   saveLocalRuntimeToStorage
 } from '@/lib/local-runtime';
+import { loadRosterNames, syncRosterNames, type RosterNames } from '@/lib/local-roster-names';
 import { loadLocalPrefsFromStorage, saveLocalPrefsToStorage } from '@/lib/local-prefs';
 import { deriveCatalogSelectionFromRoster, getLobbyStatus, shortId } from '@/lib/match-ux';
 import { classifyAdvanceFailure, recoveryMessageForAdvanceFailure } from '@/lib/runtime-recovery';
@@ -453,7 +454,11 @@ export function MatchStudioPage({
 
   const applySetupFromMatch = useCallback((match: LocalMatchSummary) => {
     setRosterNameOverrides(
-      restoreRosterNames(match.roster_character_ids, match.roster_names, t.roster.defaultName)
+      restoreRosterNames(
+        match.roster_character_ids,
+        loadRosterNames(window.localStorage, match.id),
+        t.roster.defaultName
+      )
     );
     setNewRosterCharacterId(null);
     setSelectedCharacters(match.roster_character_ids);
@@ -649,13 +654,18 @@ export function MatchStudioPage({
     }
   }, [hasHydrated]);
 
-  const persistLocalMatches = useCallback((nextMatches: LocalMatchSummary[]) => {
+  const persistLocalMatches = useCallback((
+    nextMatches: LocalMatchSummary[],
+    addedNames?: { matchId: string; names: RosterNames | undefined }
+  ) => {
     setLocalMatches(nextMatches);
 
     const saveResult = saveLocalMatchesToStorage(window.localStorage, nextMatches);
     if (!saveResult.ok) {
       setInfoMessage(saveResult.error);
+      return;
     }
+    syncRosterNames(window.localStorage, nextMatches.map((match) => match.id), addedNames);
   }, []);
 
   useEffect(() => {
@@ -882,8 +892,7 @@ export function MatchStudioPage({
           seed: null,
           simulation_speed: simulationSpeed,
           event_profile: eventProfile,
-          surprise_level: surpriseLevel,
-          roster_names: collectRosterNames(rosterCharacterIds, participantNames, characterName)
+          surprise_level: surpriseLevel
         },
         nowIso,
         matchId
@@ -899,7 +908,10 @@ export function MatchStudioPage({
 
       if (autosaveEnabled) {
         const nextMatches = [newSummary, ...localMatches.filter((match) => match.id !== newSummary.id)];
-        persistLocalMatches(nextMatches);
+        persistLocalMatches(nextMatches, {
+          matchId,
+          names: collectRosterNames(rosterCharacterIds, participantNames, characterName)
+        });
       }
       captureProductEvent('match_started', {
         match_id: matchId,
@@ -1305,11 +1317,6 @@ export function MatchStudioPage({
 
     const existing = localMatches.find((item) => item.id === match.id);
     const nowIso = new Date().toISOString();
-    const rosterNames = collectRosterNames(
-      runtimeParticipants.map((participant) => participant.character_id),
-      runtimeParticipants.map((participant) => participant.display_name),
-      characterName
-    );
     const summary: LocalMatchSummary = {
       id: match.id,
       created_at: existing?.created_at ?? nowIso,
@@ -1319,12 +1326,18 @@ export function MatchStudioPage({
       turn_number: match.turn_number,
       alive_count: countAlive(runtimeParticipants),
       total_participants: runtimeParticipants.length,
-      settings,
-      ...(rosterNames ? { roster_names: rosterNames } : {})
+      settings
     };
 
     const nextMatches = [summary, ...localMatches.filter((match) => match.id !== summary.id)];
-    persistLocalMatches(nextMatches);
+    persistLocalMatches(nextMatches, {
+      matchId: summary.id,
+      names: collectRosterNames(
+        summary.roster_character_ids,
+        runtimeParticipants.map((participant) => participant.display_name),
+        characterName
+      )
+    });
     const saveRuntimeResult = saveLocalRuntimeToStorage(window.localStorage, runtime);
     if (!saveRuntimeResult.ok) {
       setInfoMessage(saveRuntimeResult.error);

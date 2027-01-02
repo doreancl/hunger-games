@@ -16,7 +16,6 @@ export type SetupConfig = {
   simulation_speed: SimulationSpeed;
   event_profile: EventProfile;
   surprise_level: SurpriseLevel;
-  roster_names?: Record<string, string>;
 };
 
 export type LocalMatchSummary = {
@@ -34,8 +33,6 @@ export type LocalMatchSummary = {
     event_profile: EventProfile;
     surprise_level: SurpriseLevel;
   };
-  /** Names typed by the person, by character id. Matches saved before 2027-01 lack it. */
-  roster_names?: Record<string, string>;
 };
 
 export type SetupValidation = {
@@ -91,9 +88,7 @@ const localMatchSummarySchema = z
     turn_number: nonNegativeIntegerSchema,
     alive_count: nonNegativeIntegerSchema,
     total_participants: nonNegativeIntegerSchema,
-    settings: localMatchSettingsSchema,
-    // Keep the keys in the order of LocalMatchSummary: the checksum depends on it.
-    roster_names: z.record(z.string(), z.string()).optional()
+    settings: localMatchSettingsSchema
   })
   .strict()
   .superRefine((value, context) => {
@@ -313,7 +308,6 @@ export function createLocalMatchFromSetup(
       simulation_speed: config.simulation_speed,
       event_profile: config.event_profile,
       surprise_level: config.surprise_level
-    },
-    ...(config.roster_names ? { roster_names: config.roster_names } : {})
+    }
   };
 }
