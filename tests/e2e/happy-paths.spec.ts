@@ -223,7 +223,7 @@ test('HP-03 resumes a saved match from history', async ({ page }) => {
 test('HP-15 duplicates a saved match from history into a ready-to-start setup', async ({ page }) => {
   await startSimulation(page, 'arena-hp15', '4x');
   await expect.poll(() => getRuntimeTurn(page), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
-  await page.getByRole('button', { name: 'Pausar simulacion' }).click();
+  await page.getByRole('button', { name: 'Pausar simulación' }).click();
   await expect(page.getByTestId('kpi-speed')).toContainText('Pausa');
   const expectedTurn = await getRuntimeTurn(page);
 
@@ -234,7 +234,7 @@ test('HP-15 duplicates a saved match from history into a ready-to-start setup', 
   await expect(page.getByTestId('info-message')).toContainText('Setup duplicado desde');
   await expect(page.getByText('Seleccionados: 12')).toBeVisible();
   await expect(page.getByLabel('A New Hope')).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Iniciar simulacion' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Iniciar simulación' })).toBeEnabled();
 
   // Duplicating must not discard the live state of the saved match.
   await page.goto('/sessions');
