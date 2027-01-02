@@ -284,3 +284,16 @@ test('MC-17 an unreadable history does not block the setup when duplicating', as
   await nameInput(page).fill('Ana\n');
   await expect(tributes(page)).toHaveText(['Ana']);
 });
+
+test('MC-18 duplicating a saga match shows which saga is selected', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 664 });
+  await page.getByRole('button', { name: 'Percy Jackson', exact: true }).tap();
+  await expect(page.getByTestId('composer-tributes').getByRole('listitem').first()).toBeVisible();
+  await start(page).tap();
+  await expect(page).toHaveURL(/\/sessions\//, { timeout: 20000 });
+  await page.goto('/sessions');
+  await page.getByRole('link', { name: 'Duplicar' }).tap();
+  const chip = page.getByRole('button', { name: 'Percy Jackson', exact: true });
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip).toBeInViewport({ ratio: 1 });
+});

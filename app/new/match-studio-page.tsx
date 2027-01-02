@@ -1569,7 +1569,7 @@ export function MatchStudioPage({
                   <Share2 aria-hidden="true" />
                 </Button>
                 <Link
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={cn(buttonVariants({ variant: 'outline' }))}
                   href={localeHomePath(locale)}
                   onClick={onReturnToNewSetup}
                 >
@@ -1997,7 +1997,9 @@ export function MatchStudioPage({
                             {displayCharacterName(relation.pair[0])} · {displayCharacterName(relation.pair[1])}
                           </strong>
                           <div
-                            className={relation.score >= 0 ? 'text-[#1a6f57]' : 'text-[#9d2e20]'}
+                            className={
+                              relation.score >= 0 ? 'text-[color:var(--positive)]' : 'text-[color:var(--danger)]'
+                            }
                           >
                             {t.labels.relation[relationToneKey(relation.score)]}
                           </div>

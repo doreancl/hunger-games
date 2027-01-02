@@ -58,6 +58,7 @@ export function MobileComposer(props: MobileComposerProps) {
   const [hasText, setHasText] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const sourceRowRef = useRef<HTMLDivElement | null>(null);
   const lastTributeRef = useRef<HTMLLIElement | null>(null);
   const previousCountRef = useRef(characterIds.length);
   const keyboardInset = useKeyboardInset();
@@ -78,6 +79,18 @@ export function MobileComposer(props: MobileComposerProps) {
     }
     previousCountRef.current = count;
   }, [count]);
+
+  // Duplicating a match can select a saga whose chip is past the edge of the row.
+  useEffect(() => {
+    const row = sourceRowRef.current;
+    const chip = row?.querySelector('[aria-pressed="true"]');
+    if (!isReady || !row || !chip) {
+      return;
+    }
+    const rowBox = row.getBoundingClientRect();
+    const chipBox = chip.getBoundingClientRect();
+    row.scrollBy({ left: chipBox.left + chipBox.width / 2 - (rowBox.left + rowBox.width / 2) });
+  }, [isReady, selectedFranchiseId]);
 
   const latestPropsRef = useRef(props);
   useLayoutEffect(() => {
@@ -164,7 +177,7 @@ export function MobileComposer(props: MobileComposerProps) {
   return (
     <div className="contents md:hidden">
       <section className="grid min-w-0 gap-4 md:hidden" aria-label={t.setup.title}>
-        <div className={chipRowClassName} role="group" aria-label={t.composer.source}>
+        <div ref={sourceRowRef} className={chipRowClassName} role="group" aria-label={t.composer.source}>
           <button
             type="button"
             disabled={!isReady}
