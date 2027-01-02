@@ -141,11 +141,11 @@ describe('create_match request contract', () => {
   });
 
   it('rejects payload below minimum roster size', () => {
-    const payload = {
-      roster_character_ids: ['char-1', 'char-2']
-    };
+    const accepts = (rosterIds: string[]) =>
+      createMatchRequestSchema.safeParse({ roster_character_ids: rosterIds }).success;
 
-    expect(createMatchRequestSchema.safeParse(payload).success).toBe(false);
+    expect(accepts(['char-1'])).toBe(false);
+    expect(accepts(['char-1', 'char-2'])).toBe(true);
   });
 
   it('rejects payload with unexpected fields', () => {

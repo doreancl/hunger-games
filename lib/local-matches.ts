@@ -4,7 +4,10 @@ import { z } from 'zod';
 
 export const LOCAL_MATCHES_STORAGE_KEY = 'hunger-games.local-matches.v1';
 export const LOCAL_MATCHES_SNAPSHOT_VERSION = 1 as const;
-export const MIN_ROSTER_SIZE = 10;
+/** The engine needs two tributes: with fewer there is no turn to play. */
+export const MIN_ROSTER_SIZE = 2;
+/** Roster size that random names fill up to. */
+export const RANDOM_ROSTER_SIZE = 10;
 export const MAX_ROSTER_SIZE = 48;
 
 export type SetupConfig = {
@@ -215,13 +218,15 @@ function parseLocalMatchesWithDiagnostics(raw: string | null): LocalMatchesParse
   };
 }
 
+/** Random tributes that join at the start: none, unless the roster is too small to play. */
+export function startFillCount(rosterSize: number): number {
+  return rosterSize < MIN_ROSTER_SIZE ? RANDOM_ROSTER_SIZE - rosterSize : 0;
+}
+
+/** A small roster is valid: see `startFillCount`. */
 export function getSetupValidation(rosterCharacterIds: string[]): SetupValidation {
   const issues: string[] = [];
   const uniqueRosterSize = new Set(rosterCharacterIds).size;
-
-  if (rosterCharacterIds.length < MIN_ROSTER_SIZE) {
-    issues.push(`Selecciona al menos ${MIN_ROSTER_SIZE} personajes.`);
-  }
 
   if (rosterCharacterIds.length > MAX_ROSTER_SIZE) {
     issues.push(`No puedes seleccionar mas de ${MAX_ROSTER_SIZE} personajes.`);

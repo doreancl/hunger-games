@@ -7,7 +7,7 @@ export const HOME_FAQ = [
   {
     question: '¿Cómo jugar al simulador de Los Juegos del Hambre online?',
     answer:
-      'Para jugar al simulador, selecciona personajes o parte de cero, completa un roster de al menos 10 participantes y presiona iniciar para ver la arena avanzar automáticamente.'
+      'Para jugar al simulador, selecciona personajes o parte de cero, arma un roster de hasta 48 participantes y presiona iniciar para ver la arena avanzar automáticamente. No hay un mínimo: si agregas menos de 2, entran participantes al azar.'
   },
   {
     question: '¿Puedo usar este Hunger Games simulator en español?',

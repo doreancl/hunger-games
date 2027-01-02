@@ -268,8 +268,8 @@ export const snapshotEnvelopeSchema = z
 
 export const createMatchRequestSchema = z
   .object({
-    roster_character_ids: z.array(z.string().min(1)).min(10).max(48),
-    participant_names: z.array(z.string().trim().min(1).max(40)).min(10).max(48).optional(),
+    roster_character_ids: z.array(z.string().min(1)).min(2).max(48),
+    participant_names: z.array(z.string().trim().min(1).max(40)).min(2).max(48).optional(),
     settings: z
       .object({
         surprise_level: surpriseLevelSchema.default('normal'),

@@ -582,7 +582,7 @@ function applyGodModeActions(
         separated.add(participantId);
       }
       inducedActionIds.push(action.id);
-      narrativeLines.push(`Modo Dios: separacion aplicada a ${applicable.length} tributos.`);
+      narrativeLines.push(`Modo Dios: separación aplicada a ${applicable.length} tributos.`);
       continue;
     }
 

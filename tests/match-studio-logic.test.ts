@@ -107,8 +107,8 @@ describe('match-studio logic helpers', () => {
     expect(feed).toHaveLength(2);
     expect(feed.map((entry) => entry.turn_number)).toEqual([4, 1]);
     expect(feed[0].headline).toBe('Tormenta en la montaña.');
-    expect(feed[0].impact).toBe('Impacto: evento letal en el ultimo intercambio.');
-    expect(feed[1].impact).toBe('Impacto: tension sube sin bajas directas.');
+    expect(feed[0].impact).toBe('Impacto: evento letal en el último intercambio.');
+    expect(feed[1].impact).toBe('Impacto: tensión sube sin bajas directas.');
     expect(feed[1].character_ids).toEqual([]);
   });
 
@@ -199,7 +199,7 @@ describe('match-studio logic helpers', () => {
     expect(feedEvent.eliminated_character_ids).toEqual(['char-2']);
     expect(feedEvent.headline).toContain('Atlas');
     expect(feedEvent.headline).toContain('Nexus');
-    expect(feedEvent.impact).toContain('Nexus queda fuera de la simulacion.');
+    expect(feedEvent.impact).toContain('Nexus queda fuera de la simulación.');
   });
 
   it('maps relation tone and delta thresholds', () => {
@@ -211,10 +211,10 @@ describe('match-studio logic helpers', () => {
     expect(relationDelta('surprise')).toBe(0);
 
     expect(relationTone(3)).toBe('Alianza fuerte');
-    expect(relationTone(1)).toBe('Coordinacion estable');
-    expect(relationTone(0)).toBe('Relacion neutra');
-    expect(relationTone(-1)).toBe('Friccion activa');
-    expect(relationTone(-3)).toBe('Rivalidad critica');
+    expect(relationTone(1)).toBe('Coordinación estable');
+    expect(relationTone(0)).toBe('Relación neutra');
+    expect(relationTone(-1)).toBe('Fricción activa');
+    expect(relationTone(-3)).toBe('Rivalidad crítica');
   });
 
   it('calculates runtime-boundary helpers', () => {
@@ -336,11 +336,11 @@ describe('match-studio logic helpers', () => {
     ];
 
     const cases = [
-      ['alliance', ['p-1'], 'Impacto: cohesion tactica en aumento.', 'Atlas'],
+      ['alliance', ['p-1'], 'Impacto: cohesión táctica en aumento.', 'Atlas'],
       ['betrayal', ['p-1', 'p-2'], 'Impacto: confianza rota y riesgo social alto.', 'Atlas y Nexus'],
       ['resource', ['p-1', 'p-2', 'p-3'], 'Impacto: ventaja temporal de recursos.', 'Atlas, Nexus +1'],
-      ['hazard', [], 'Impacto: presion ambiental sobre el roster.', 'La arena'],
-      ['surprise', ['p-1'], 'Impacto: la tension global cambia sin previo aviso.', 'Atlas'],
+      ['hazard', [], 'Impacto: presión ambiental sobre el roster.', 'La arena'],
+      ['surprise', ['p-1'], 'Impacto: la tensión global cambia sin previo aviso.', 'Atlas'],
       ['combat', ['p-1', 'p-2'], 'Impacto: intercambio agresivo entre participantes.', 'Atlas y Nexus']
     ] as const;
 

@@ -7,7 +7,8 @@ import {
   loadLocalMatchesFromStorage,
   parseLocalMatches,
   saveLocalMatchesToStorage,
-  serializeLocalMatches
+  serializeLocalMatches,
+  startFillCount
 } from '@/lib/local-matches';
 
 const ROSTER = Array.from({ length: 10 }, (_, index) => `char-${index + 1}`);
@@ -30,10 +31,10 @@ function buildSummary(id: string, updatedAt: string) {
 }
 
 describe('getSetupValidation', () => {
-  it('fails when roster is below minimum', () => {
-    const validation = getSetupValidation(['1', '2']);
-    expect(validation.is_valid).toBe(false);
-    expect(validation.issues[0]).toContain('al menos 10');
+  it('accepts any roster under the maximum: the start fills the ones too small to play', () => {
+    expect(getSetupValidation([]).is_valid).toBe(true);
+    expect(getSetupValidation(['1']).is_valid).toBe(true);
+    expect([0, 1, 2, 9, 10, 48].map(startFillCount)).toEqual([10, 9, 0, 0, 0, 0]);
   });
 
   it('passes when roster size is valid', () => {

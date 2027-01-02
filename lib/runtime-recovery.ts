@@ -13,8 +13,8 @@ export function recoveryMessageForAdvanceFailure(
   shortMatchId: string
 ): string {
   if (kind === 'SESSION_LOST') {
-    return `Sesion en vivo no disponible (${shortMatchId}). Se recupero el setup local; reinicia para continuar.`;
+    return `Sesión en vivo no disponible (${shortMatchId}). Se recuperó el setup local; reinicia para continuar.`;
   }
 
-  return 'No fue posible avanzar la simulacion.';
+  return 'No fue posible avanzar la simulación.';
 }

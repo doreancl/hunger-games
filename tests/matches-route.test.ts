@@ -100,7 +100,7 @@ describe('POST /api/matches', () => {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        roster_character_ids: roster(9),
+        roster_character_ids: roster(1),
         settings: {
           surprise_level: 'normal',
           event_profile: 'balanced',

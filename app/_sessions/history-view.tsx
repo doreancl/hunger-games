@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/table';
 import { useLocale, useMessages } from '@/lib/i18n/client';
 import { localeHomePath } from '@/lib/i18n/config';
+import { cn } from '@/lib/utils';
 import type { HistoryFilter, HistoryRow } from './use-matches-history';
 
 type MatchArchiveTableProps = {
@@ -33,6 +34,8 @@ type MatchArchiveTableProps = {
 
 const headerClassName =
   'px-4 py-3 align-top font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-muted-foreground';
+
+const cellClassName = 'px-4 py-3 align-top max-md:p-0';
 
 export function MatchArchiveSummary() {
   const t = useMessages();
@@ -54,8 +57,6 @@ export function MatchArchiveSummary() {
           <p className="m-0">
             {t.history.archiveFilters}
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2 pt-1">
         </div>
       </div>
     </section>
@@ -110,7 +111,7 @@ export function MatchArchiveTable({
             </Select>
           </Label>
 
-          <div className="grid content-end gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+          <div className="grid content-end gap-1 max-md:flex max-md:flex-wrap max-md:gap-x-4 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
             <span>
               {t.history.local} <strong className="text-foreground">{localCount}</strong>
             </span>
@@ -124,15 +125,16 @@ export function MatchArchiveTable({
         </div>
 
         <div className="overflow-hidden rounded-xl border bg-card">
-          <Table>
-            <colgroup>
+          {/* On phones each match is a block, so its actions are not off-screen. */}
+          <Table className="max-md:block">
+            <colgroup className="max-md:hidden">
               <col className="w-[16%]" />
               <col className="w-[18%]" />
               <col className="w-[18%]" />
               <col className="w-[21%]" />
               <col className="w-[27%]" />
             </colgroup>
-            <TableHeader className="bg-muted">
+            <TableHeader className="bg-muted max-md:hidden">
               <TableRow className="hover:bg-transparent">
                 <TableHead className={headerClassName}>{t.history.colMatch}</TableHead>
                 <TableHead className={headerClassName}>{t.history.colStatus}</TableHead>
@@ -141,28 +143,30 @@ export function MatchArchiveTable({
                 <TableHead className={headerClassName}>{t.history.colActions}</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="max-md:block">
               {rows.length > 0 ? (
                 rows.map((row) => (
-                  <TableRow key={row.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-3 align-top">
+                  <TableRow
+                    key={row.id}
+                    className="hover:bg-muted/30 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-4 max-md:gap-y-3 max-md:p-4"
+                  >
+                    <TableCell className={cellClassName}>
                       <strong className="block font-mono text-foreground">{row.code}</strong>
                       <small className="mt-0.5 block text-muted-foreground">
                         {row.phase} · {row.turn}
                       </small>
                     </TableCell>
-                    <TableCell className="px-4 py-3 align-top">
+                    <TableCell className={cn(cellClassName, 'max-md:justify-self-end')}>
                       <Badge>{row.status}</Badge>
                     </TableCell>
-                    <TableCell className="px-4 py-3 align-top">
+                    <TableCell className={cellClassName}>
                       <strong className="block text-foreground">{row.roster}</strong>
-                      <small className="mt-0.5 block text-muted-foreground">{row.seed}</small>
                     </TableCell>
-                    <TableCell className="px-4 py-3 align-top">
+                    <TableCell className={cn(cellClassName, 'max-md:text-right')}>
                       <strong className="block text-foreground">{row.updatedAt}</strong>
                       <small className="mt-0.5 block text-muted-foreground">{row.settings}</small>
                     </TableCell>
-                    <TableCell className="px-4 py-3 align-top">
+                    <TableCell className={cn(cellClassName, 'max-md:col-span-2')}>
                       <div className="flex flex-wrap gap-2">
                         <ButtonLink href={row.sessionHref} size="sm">
                           {row.primaryActionLabel}
@@ -182,8 +186,8 @@ export function MatchArchiveTable({
                   </TableRow>
                 ))
               ) : (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={5} className="px-4 py-8 align-top">
+                <TableRow className="hover:bg-transparent max-md:block">
+                  <TableCell colSpan={5} className="max-md:block px-4 py-8 align-top">
                     <div className="grid justify-items-start gap-3">
                       <p className="m-0 text-foreground">
                         {t.history.noMatches}

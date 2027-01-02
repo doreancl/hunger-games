@@ -12,7 +12,18 @@ async function clickUntilVisible(button: Locator, result: Locator) {
   }).toPass({ timeout: 20000 });
 }
 
+// The seed is not exposed in the UI, so inject it into the create request to keep runs reproducible.
+async function forceMatchSeed(page: Page, seed: string) {
+  await page.route('**/api/matches', async (route) => {
+    const payload = route.request().postDataJSON();
+    await route.continue({
+      postData: { ...payload, settings: { ...payload.settings, seed } }
+    });
+  });
+}
+
 async function configureStarWarsRoster(page: Page, seed: string) {
+  await forceMatchSeed(page, seed);
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { name: 'Setup de partida' })).toBeVisible();
@@ -26,17 +37,16 @@ async function configureStarWarsRoster(page: Page, seed: string) {
   await expect(page.getByText('Seleccionados: 12')).toBeVisible();
 
   await expect(page.getByText('12 personajes seleccionados')).toBeVisible();
-  await page.getByPlaceholder('manual o aleatoria').fill(seed);
 }
 
 async function startSimulation(page: Page, seed: string, speed: '1x' | '2x' | '4x' = '2x') {
   await configureStarWarsRoster(page, seed);
-  await page.getByRole('button', { name: 'Iniciar simulacion' }).click();
+  await page.getByRole('button', { name: 'Iniciar simulación' }).click();
 
   await expect(page.getByRole('heading', { name: 'Feed narrativo' })).toBeVisible({
     timeout: 20000
   });
-  await expect(page.getByTestId('info-message')).toContainText('Simulacion iniciada');
+  await expect(page.getByTestId('info-message')).toContainText('Simulación iniciada');
   await expect(page.getByTestId('kpi-turn')).toContainText('0');
   await expect(page.getByTestId('kpi-alive')).toContainText('12');
 
@@ -137,9 +147,9 @@ test('HP-00 new match opens clean setup even when a saved match exists', async (
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { name: 'Setup de partida' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Partir de cero' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '1.1) Peliculas' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Iniciar simulacion' })).toBeDisabled();
-  await expect(page.getByPlaceholder('manual o aleatoria')).toHaveValue('');
+  await expect(page.getByRole('heading', { name: '1.1) Películas' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Iniciar simulación' })).toBeEnabled();
+  await expect(page.getByText(/seed/i)).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Ritmo inicial' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Feed narrativo' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Participantes' })).toHaveCount(0);
@@ -177,7 +187,7 @@ test('HP-02 preserves progress after advancing and refreshing', async ({ page })
 
   // Two turns take about 5 s at 1x, plus the first compile of the advance route in `next dev`.
   await expect.poll(() => getRuntimeTurn(page), { timeout: 15000 }).toBeGreaterThanOrEqual(2);
-  await page.getByRole('button', { name: 'Pausar simulacion' }).click();
+  await page.getByRole('button', { name: 'Pausar simulación' }).click();
   const feedCountBeforeReload = await page.getByTestId('feed-item').count();
   expect(feedCountBeforeReload).toBeGreaterThanOrEqual(2);
 
@@ -194,7 +204,7 @@ test('HP-02 preserves progress after advancing and refreshing', async ({ page })
 test('HP-03 resumes a saved match from history', async ({ page }) => {
   await startSimulation(page, 'arena-hp03', '4x');
   await expect.poll(() => getRuntimeTurn(page), { timeout: 5000 }).toBeGreaterThanOrEqual(1);
-  await page.getByRole('button', { name: 'Pausar simulacion' }).click();
+  await page.getByRole('button', { name: 'Pausar simulación' }).click();
   await expect(page.getByTestId('kpi-speed')).toContainText('Pausa');
 
   const expectedTurn = await getRuntimeTurn(page);
@@ -223,7 +233,7 @@ test('HP-06 turns autosave off and removes active runtime + match summary', asyn
   await page.getByRole('switch', { name: 'Guardar local' }).click();
 
   await expect(page.getByTestId('info-message')).toContainText(
-    'Guardado local desactivado para la sesion actual.'
+    'Guardado local desactivado para la sesión actual.'
   );
   await expect.poll(() => page.evaluate((key) => window.localStorage.getItem(key), LOCAL_RUNTIME_STORAGE_KEY)).toBeNull();
   const matchesAfter = await getLocalMatchIds(page);
@@ -241,7 +251,7 @@ test('HP-07 ignores corrupt runtime envelopes and reports unrecoverable state', 
 
   await page.reload();
 
-  await expect(page.getByText(/Setup cargado .* Simulacion en vivo no disponible para ese id\./)).toBeVisible();
+  await expect(page.getByText(/Setup cargado .* Simulación en vivo no disponible para ese id\./)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Simulador de Los Juegos del Hambre' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Feed narrativo' })).toHaveCount(0);
   await expect(page.getByTestId('kpi-turn')).toHaveCount(0);
@@ -252,8 +262,10 @@ test('HP-13 error messages use the theme error color', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
 
-  await clickUntilVisible(page.getByRole('button', { name: 'Help' }), page.locator('textarea'));
-  await page.locator('textarea').fill('Un mensaje de prueba suficientemente largo');
+  // The mobile setup composer is a textarea too, so look inside the dialog only.
+  const message = page.getByRole('dialog').locator('textarea');
+  await clickUntilVisible(page.getByRole('button', { name: 'Ayuda' }), message);
+  await message.fill('Un mensaje de prueba suficientemente largo');
   await page.getByRole('button', { name: 'Enviar' }).click();
 
   const error = page.getByText('No se pudo enviar el feedback.');

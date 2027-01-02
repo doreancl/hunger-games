@@ -239,7 +239,7 @@ export function loadLocalRuntimeFromStorage(
       snapshot_version: null,
       reason: 'STORAGE_READ_ERROR'
     });
-    return { runtime: null, error: 'No fue posible leer el estado local de simulacion.' };
+    return { runtime: null, error: 'No fue posible leer el estado local de simulación.' };
   }
 }
 
@@ -258,7 +258,7 @@ export function saveLocalRuntimeToStorage(
     );
     return { ok: true, error: null };
   } catch {
-    return { ok: false, error: 'No fue posible guardar el estado local de simulacion.' };
+    return { ok: false, error: 'No fue posible guardar el estado local de simulación.' };
   }
 }
 

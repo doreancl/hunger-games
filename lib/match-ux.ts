@@ -12,10 +12,10 @@ export function phaseLabel(phase: LocalMatchSummary['cycle_phase']): string {
   const labels: Record<LocalMatchSummary['cycle_phase'], string> = {
     setup: 'Setup',
     bloodbath: 'Bloodbath',
-    day: 'Dia',
+    day: 'Día',
     night: 'Noche',
     finale: 'Finale',
-    god_mode: 'Intervencion'
+    god_mode: 'Intervención'
   };
 
   return labels[phase];
@@ -95,7 +95,7 @@ export function filterAndSortMatches(
         return true;
       }
 
-      const searchable = `${match.id} ${shortId(match.id)} ${match.settings.seed ?? ''}`.toLowerCase();
+      const searchable = `${match.id} ${shortId(match.id)}`.toLowerCase();
       return searchable.includes(normalizedSearch);
     })
     .sort((left, right) => {
@@ -231,4 +231,41 @@ export function deriveCatalogSelectionFromRoster(
     selectedFranchiseId: firstFranchiseId,
     selectedMovieIds: [...new Set(knownCharacters.map((character) => character.movie_id))]
   };
+}
+
+/**
+ * Fits the roster to the characters the selected movies offer. The same character has a different
+ * key in each movie, so one whose movie was unchecked moves to its key in a movie still selected.
+ * Tributes the person typed always stay.
+ */
+export function reconcileRosterWithMovies(
+  rosterCharacterIds: readonly string[],
+  selectableCharacters: readonly { character_key: string; display_name: string }[],
+  characterName: (characterId: string) => string | undefined
+): { roster: string[]; replacedIds: Record<string, string> } {
+  const normalize = (name: string) => name.trim().toLocaleLowerCase();
+  const selectableIds = new Set(selectableCharacters.map((character) => character.character_key));
+  const idByName = new Map(
+    selectableCharacters.map((character) => [
+      normalize(character.display_name),
+      character.character_key
+    ])
+  );
+  const roster = new Set<string>();
+  const replacedIds: Record<string, string> = {};
+
+  for (const characterId of rosterCharacterIds) {
+    if (characterId.startsWith('custom-') || selectableIds.has(characterId)) {
+      roster.add(characterId);
+      continue;
+    }
+    const name = characterName(characterId);
+    const replacementId = name === undefined ? undefined : idByName.get(normalize(name));
+    if (replacementId) {
+      replacedIds[characterId] = replacementId;
+      roster.add(replacementId);
+    }
+  }
+
+  return { roster: [...roster], replacedIds };
 }
