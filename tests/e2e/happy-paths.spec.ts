@@ -334,6 +334,17 @@ test('HP-08 advances through POST /api/matches/:id/turns/advance', async ({ page
   }
 });
 
+test('HP-16 saving by hand keeps the match in history', async ({ page }) => {
+  await startSimulation(page, 'arena-hp16');
+  await page.getByRole('button', { name: 'Pausar simulación' }).click();
+  await page.getByRole('button', { name: 'Guardar snapshot' }).click();
+  await expect(page.getByTestId('info-message')).toContainText('Progreso guardado');
+
+  await page.goto('/sessions');
+  await expect(page.getByRole('link', { name: 'Reanudar' })).toHaveCount(1);
+  await expect(page.getByText('partida no recuperable')).toHaveCount(0);
+});
+
 test('HP-09 each "Añadir" click adds a named tribute ready to rename', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');

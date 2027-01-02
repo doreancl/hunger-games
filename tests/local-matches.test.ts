@@ -4,6 +4,7 @@ import {
   getSetupValidation,
   LOCAL_MATCHES_SNAPSHOT_VERSION,
   LOCAL_MATCHES_STORAGE_KEY,
+  type LocalMatchSummary,
   loadLocalMatchesFromStorage,
   parseLocalMatches,
   saveLocalMatchesToStorage,
@@ -152,6 +153,63 @@ describe('local match serialization helpers', () => {
     expect(parsedEnvelope.matches).toHaveLength(1);
 
     expect(parseLocalMatches(serialized)).toEqual(payload);
+  });
+});
+
+describe('matches whose keys are not in schema order', () => {
+  // The order the manual save button gets from the runtime snapshot.
+  function withRuntimeKeyOrder(match: LocalMatchSummary): LocalMatchSummary {
+    const { seed, simulation_speed, event_profile, surprise_level } = match.settings;
+    return { ...match, settings: { surprise_level, event_profile, simulation_speed, seed } };
+  }
+
+  // Same algorithm as the versions already deployed: checksum over the matches exactly as given.
+  function checksumAsGiven(matches: unknown): string {
+    let hash = 2166136261;
+    for (const char of JSON.stringify({ snapshot_version: 1, matches })) {
+      hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+  }
+
+  const older = buildSummary('m1', '2026-02-16T10:01:00.000Z');
+  const newer = buildSummary('m2', '2026-02-16T10:05:00.000Z');
+
+  function serializedByOldVersion(matches: LocalMatchSummary[]) {
+    return { snapshot_version: 1, checksum: checksumAsGiven(matches), matches };
+  }
+
+  it('reads back what it saved, byte for byte as the earlier version expects it', () => {
+    const serialized = serializeLocalMatches([withRuntimeKeyOrder(newer), older]);
+
+    expect(parseLocalMatches(serialized)).toEqual([newer, older]);
+    // An open tab with the earlier version only accepts this exact text.
+    expect(serialized).toBe(JSON.stringify(serializedByOldVersion([newer, older])));
+  });
+
+  it('recovers a history the earlier version left unreadable, and heals it on the next save', () => {
+    const broken = JSON.stringify(serializedByOldVersion([withRuntimeKeyOrder(newer), older]));
+    const loaded = loadLocalMatchesFromStorage({ getItem: () => broken });
+
+    expect(loaded).toEqual({ matches: [newer, older], error: null });
+    expect(serializeLocalMatches(loaded.matches)).toBe(
+      JSON.stringify(serializedByOldVersion([newer, older]))
+    );
+  });
+
+  it('still rejects changed data when the keys are in another order', () => {
+    const envelope = serializedByOldVersion([withRuntimeKeyOrder(newer), older]);
+    envelope.matches[0].turn_number = 9;
+
+    expect(parseLocalMatches(JSON.stringify(envelope))).toEqual([]);
+  });
+
+  it('keeps the stored history when a match could not be read back', () => {
+    const writes: string[] = [];
+    const storage = { setItem: (_key: string, value: string) => void writes.push(value) };
+
+    expect(saveLocalMatchesToStorage(storage, [{ ...newer, alive_count: 99 }, older]).ok).toBe(false);
+    expect(writes).toEqual([]);
   });
 });
 
