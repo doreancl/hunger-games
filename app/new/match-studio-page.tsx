@@ -22,8 +22,9 @@ import {
   type LocalRuntimeSnapshot,
   saveLocalRuntimeToStorage
 } from '@/lib/local-runtime';
+import { loadRosterNames, syncRosterNames, type RosterNames } from '@/lib/local-roster-names';
 import { loadLocalPrefsFromStorage, saveLocalPrefsToStorage } from '@/lib/local-prefs';
-import { getLobbyStatus, shortId } from '@/lib/match-ux';
+import { deriveCatalogSelectionFromRoster, getLobbyStatus, shortId } from '@/lib/match-ux';
 import { classifyAdvanceFailure, recoveryMessageForAdvanceFailure } from '@/lib/runtime-recovery';
 import {
   buildCharacterLabel,
@@ -56,7 +57,9 @@ import {
   waitMs,
   type PlaybackSpeed,
   type TransitionOverlayState,
-  nextDefaultRosterName
+  collectRosterNames,
+  nextDefaultRosterName,
+  restoreRosterNames
 } from './match-studio-logic';
 import { useRosterSelection } from './use-roster-selection';
 import { CatalogSelection } from './components/catalog-selection';
@@ -120,11 +123,12 @@ const RANDOM_ROSTER_NAMES = [
   'Vera',
   'Zoe'
 ];
+// Mixed with the theme's ink so the text reads on both dark and light themes.
 const participantEventTagClassName: Record<'eliminated' | 'harmful' | 'beneficial' | 'neutral', string> = {
-  eliminated: 'border border-[#ef4444]/35 bg-[#ef4444]/15 text-[#fca5a5]',
-  harmful: 'border border-[#f97316]/35 bg-[#f97316]/15 text-[#fdba74]',
-  beneficial: 'border border-[#22c55e]/35 bg-[#22c55e]/15 text-[#86efac]',
-  neutral: 'border border-[#38bdf8]/35 bg-[#38bdf8]/15 text-[#7dd3fc]'
+  eliminated: 'border border-[#ef4444]/35 bg-[#ef4444]/15 text-[color:color-mix(in_srgb,#ef4444_50%,var(--ink))]',
+  harmful: 'border border-[#f97316]/35 bg-[#f97316]/15 text-[color:color-mix(in_srgb,#f97316_50%,var(--ink))]',
+  beneficial: 'border border-[#22c55e]/35 bg-[#22c55e]/15 text-[color:color-mix(in_srgb,#22c55e_50%,var(--ink))]',
+  neutral: 'border border-[#38bdf8]/35 bg-[#38bdf8]/15 text-[color:color-mix(in_srgb,#38bdf8_50%,var(--ink))]'
 };
 const eventTypeStyle: Record<EventType, { item: string; label: string }> = {
   combat: {
@@ -302,8 +306,11 @@ export function MatchStudioPage({
     [characterById]
   );
   const displayCharacterName = useCallback(
-    (characterId: string): string =>
-      runtimeParticipantByCharacterId.get(characterId)?.display_name ?? characterName(characterId),
+    (characterId: string): string => {
+      // A match started without typed names carries the character id as the display name.
+      const name = runtimeParticipantByCharacterId.get(characterId)?.display_name;
+      return name && name !== characterId ? name : characterName(characterId);
+    },
     [characterName, runtimeParticipantByCharacterId]
   );
   const displayEventText = useCallback(
@@ -348,7 +355,9 @@ export function MatchStudioPage({
     () => getSetupValidation(selectedCharacters),
     [selectedCharacters]
   );
-  const setupCanStart = setupValidation.is_valid && !isCatalogEmpty && isSetupSettled;
+  // Duplicating replaces the roster once the saved match loads, so names must wait for that.
+  const isSetupReady = isSetupSettled && (!prefillMatchId || hasAutoPrefilled);
+  const setupCanStart = setupValidation.is_valid && !isCatalogEmpty && isSetupReady;
   const randomNamesAtStart = startFillCount(selectedCharacters.length);
 
   const aliveCount = runtime
@@ -448,14 +457,26 @@ export function MatchStudioPage({
   }, [displayCharacterName, runtimeParticipants, selectedCharacters]);
 
   const applySetupFromMatch = useCallback((match: LocalMatchSummary) => {
-    setRosterNameOverrides({});
+    setRosterNameOverrides(
+      restoreRosterNames(
+        match.roster_character_ids,
+        loadRosterNames(window.localStorage, match.id),
+        t.roster.defaultName
+      )
+    );
     setNewRosterCharacterId(null);
     setSelectedCharacters(match.roster_character_ids);
     setSelectionFromRoster(match.roster_character_ids);
     setSimulationSpeed(match.settings.simulation_speed);
     setEventProfile(match.settings.event_profile);
     setSurpriseLevel(match.settings.surprise_level);
-  }, [setSelectionFromRoster]);
+    // Scratch mode hides the movie list, so leave it when the roster maps to a franchise.
+    const { selectedFranchiseId: franchiseId } = deriveCatalogSelectionFromRoster(
+      match.roster_character_ids,
+      catalogCharacters
+    );
+    setIsScratchMode(franchiseId === null);
+  }, [catalogCharacters, setSelectionFromRoster, t]);
 
   const resetSetupToDefaults = useCallback(() => {
     setRosterNameOverrides({});
@@ -599,6 +620,8 @@ export function MatchStudioPage({
 
     if (error) {
       setInfoMessage(error);
+      // There is nothing to duplicate from, so the setup must not wait for it.
+      setHasAutoPrefilled(true);
       return;
     }
 
@@ -635,13 +658,18 @@ export function MatchStudioPage({
     }
   }, [hasHydrated]);
 
-  const persistLocalMatches = useCallback((nextMatches: LocalMatchSummary[]) => {
+  const persistLocalMatches = useCallback((
+    nextMatches: LocalMatchSummary[],
+    addedNames?: { matchId: string; names: RosterNames | undefined }
+  ) => {
     setLocalMatches(nextMatches);
 
     const saveResult = saveLocalMatchesToStorage(window.localStorage, nextMatches);
     if (!saveResult.ok) {
       setInfoMessage(saveResult.error);
+      return;
     }
+    syncRosterNames(window.localStorage, nextMatches.map((match) => match.id), addedNames);
   }, []);
 
   useEffect(() => {
@@ -884,7 +912,10 @@ export function MatchStudioPage({
 
       if (autosaveEnabled) {
         const nextMatches = [newSummary, ...localMatches.filter((match) => match.id !== newSummary.id)];
-        persistLocalMatches(nextMatches);
+        persistLocalMatches(nextMatches, {
+          matchId,
+          names: collectRosterNames(rosterCharacterIds, participantNames, characterName)
+        });
       }
       captureProductEvent('match_started', {
         match_id: matchId,
@@ -1081,7 +1112,14 @@ export function MatchStudioPage({
   ]);
 
   useEffect(() => {
-    if (!hasHydrated || !prefillMatchId || hasAutoPrefilled || isBusy || isSessionView) {
+    if (
+      !hasHydrated ||
+      !hasLoadedLocalState ||
+      !prefillMatchId ||
+      hasAutoPrefilled ||
+      isBusy ||
+      isSessionView
+    ) {
       return;
     }
 
@@ -1095,7 +1133,6 @@ export function MatchStudioPage({
     applySetupFromMatch(sourceMatch);
     setRuntime(null);
     setPlaybackSpeed(DEFAULT_SIMULATION_SPEED);
-    clearLocalRuntimeFromStorage(window.localStorage);
     setInfoMessage(t.notices.prefillDone(shortId(sourceMatch.id)));
     setHasAutoPrefilled(true);
   }, [
@@ -1103,6 +1140,7 @@ export function MatchStudioPage({
     applySetupFromMatch,
     hasAutoPrefilled,
     hasHydrated,
+    hasLoadedLocalState,
     isBusy,
     localMatches,
     prefillMatchId,
@@ -1296,7 +1334,14 @@ export function MatchStudioPage({
     };
 
     const nextMatches = [summary, ...localMatches.filter((match) => match.id !== summary.id)];
-    persistLocalMatches(nextMatches);
+    persistLocalMatches(nextMatches, {
+      matchId: summary.id,
+      names: collectRosterNames(
+        summary.roster_character_ids,
+        runtimeParticipants.map((participant) => participant.display_name),
+        characterName
+      )
+    });
     const saveRuntimeResult = saveLocalRuntimeToStorage(window.localStorage, runtime);
     if (!saveRuntimeResult.ok) {
       setInfoMessage(saveRuntimeResult.error);
@@ -1528,7 +1573,7 @@ export function MatchStudioPage({
                   <Share2 aria-hidden="true" />
                 </Button>
                 <Link
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={cn(buttonVariants({ variant: 'outline' }))}
                   href={localeHomePath(locale)}
                   onClick={onReturnToNewSetup}
                 >
@@ -1544,7 +1589,7 @@ export function MatchStudioPage({
             <>
               {!isCatalogEmpty ? (
                 <MobileComposer
-                  isReady={isSetupSettled}
+                  isReady={isSetupReady}
                   franchises={franchiseOptions}
                   selectedFranchiseId={selectedFranchiseId}
                   onSelectSource={selectMobileSource}
@@ -1922,10 +1967,10 @@ export function MatchStudioPage({
                     {participantStatusList.map((participant) => {
                         const statusClassName =
                           participant.status === 'alive'
-                            ? 'text-[#6ee7b7]'
+                            ? 'text-[color:var(--positive)]'
                             : participant.status === 'injured'
-                              ? 'text-[#fbbf24]'
-                              : 'text-[#f87171]';
+                              ? 'text-[color:color-mix(in_srgb,#f59e0b_50%,var(--ink))]'
+                              : 'text-[color:var(--danger)]';
 
                         return (
                           <li
@@ -1933,7 +1978,7 @@ export function MatchStudioPage({
                             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-secondary px-3 py-2.5 font-mono text-[0.86rem]"
                           >
                             <span className="truncate font-semibold text-foreground">
-                              {participant.display_name}
+                              {displayCharacterName(participant.character_id)}
                             </span>
                             <span className={cn('text-right font-semibold', statusClassName)}>
                               {t.labels.participantStatus[participant.status]} · {participant.current_health}
@@ -1956,7 +2001,9 @@ export function MatchStudioPage({
                             {displayCharacterName(relation.pair[0])} · {displayCharacterName(relation.pair[1])}
                           </strong>
                           <div
-                            className={relation.score >= 0 ? 'text-[#1a6f57]' : 'text-[#9d2e20]'}
+                            className={
+                              relation.score >= 0 ? 'text-[color:var(--positive)]' : 'text-[color:var(--danger)]'
+                            }
                           >
                             {t.labels.relation[relationToneKey(relation.score)]}
                           </div>

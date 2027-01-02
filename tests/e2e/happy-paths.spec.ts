@@ -220,6 +220,39 @@ test('HP-03 resumes a saved match from history', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Reproducir a 4x' })).toBeEnabled();
 });
 
+test('HP-15 duplicates a saved match from history into a ready-to-start setup', async ({ page }) => {
+  await startSimulation(page, 'arena-hp15', '4x');
+  await expect.poll(() => getRuntimeTurn(page), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
+  await page.getByRole('button', { name: 'Pausar simulación' }).click();
+  await expect(page.getByTestId('kpi-speed')).toContainText('Pausa');
+  const expectedTurn = await getRuntimeTurn(page);
+
+  await page.goto('/sessions');
+  await page.getByRole('link', { name: 'Duplicar' }).first().click();
+
+  await expect(page).toHaveURL(/\?prefill=/);
+  await expect(page.getByTestId('info-message')).toContainText('Setup duplicado desde');
+  await expect(page.getByText('Seleccionados: 12')).toBeVisible();
+  await expect(page.getByLabel('A New Hope')).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Iniciar simulación' })).toBeEnabled();
+
+  // Duplicating must not discard the live state of the saved match.
+  await page.goto('/sessions');
+  await page.getByRole('link', { name: 'Reanudar' }).first().click();
+  await expect(page.getByTestId('feed-item').first()).toBeVisible();
+  // A resumed match plays on by itself, so the turn can already be higher.
+  expect(await getRuntimeTurn(page)).toBeGreaterThanOrEqual(expectedTurn);
+});
+
+test('HP-16 a saga match shows character names, not catalog ids', async ({ page }) => {
+  await startSimulation(page, 'arena-hp16', '4x');
+  await expect.poll(() => getRuntimeTurn(page), { timeout: 15000 }).toBeGreaterThanOrEqual(3);
+
+  const main = page.getByRole('main');
+  await expect(main.getByRole('listitem').filter({ hasText: 'Luke Skywalker' }).first()).toBeVisible();
+  await expect(main).not.toContainText(/\bsw-[a-z0-9]+/);
+});
+
 test('HP-06 turns autosave off and removes active runtime + match summary', async ({ page }) => {
   await startSimulation(page, 'arena-hp06');
 

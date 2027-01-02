@@ -92,6 +92,7 @@
   --ink: oklch(0.22 0.02 72);
   --muted: oklch(0.45 0.015 75);
   --danger: #b93122;
+  --positive: #1a6f57;
   --accent: oklch(0.53 0.13 52);
   --accent-2: oklch(0.42 0.08 244);
   --hero-grad-a: oklch(0.995 0.005 95);
@@ -210,6 +211,7 @@ html[data-lobby-theme='eng-runbook'],
   --ink: #eaecf3;
   --muted: #8b94ad;
   --danger: #f87171;
+  --positive: #6ee7b7;
   --hero-grad-a: #0c0e14;
   --hero-grad-b: #14171f;
   --hero-grad-c: #1c2030;

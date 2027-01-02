@@ -1,6 +1,7 @@
 import Link, { type LinkProps } from 'next/link';
 import type { ReactNode } from 'react';
 import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type ButtonLinkProps = LinkProps & {
   children: ReactNode;
@@ -21,7 +22,7 @@ export function ButtonLink({
       data-slot="button-link"
       data-button-size={size}
       data-button-variant={variant}
-      className={buttonVariants({ variant, size, className })}
+      className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     >
       {children}

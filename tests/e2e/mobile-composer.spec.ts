@@ -245,3 +245,55 @@ test('MC-15 the actions of a saved match are on screen in History', async ({ pag
       .evaluate((element) => element.scrollWidth <= element.clientWidth)
   ).toBe(true);
 });
+
+test('MC-16 duplicating a match keeps the typed names and the names added meanwhile', async ({ page }) => {
+  await nameInput(page).fill('Ana\nBeto\nCaro\n');
+  await start(page).tap();
+  await expect(page).toHaveURL(/\/sessions\//, { timeout: 20000 });
+  await page.goto('/sessions');
+  await page.getByRole('link', { name: 'Duplicar' }).tap();
+  await expect(page).toHaveURL(/prefill=/);
+  await expect(tributes(page)).toHaveText(['Ana', 'Beto', 'Caro']);
+
+  // Same page on a slow load: the list is pasted before the saved match is applied.
+  let releaseScripts = () => {};
+  const scriptsReleased = new Promise<void>((resolve) => {
+    releaseScripts = resolve;
+  });
+  await page.route('**/_next/static/**/*.js*', async (route) => {
+    await scriptsReleased;
+    await route.continue();
+  });
+  await page.goto(page.url(), { waitUntil: 'commit' });
+  await nameInput(page).fill('Dani\nEli');
+  releaseScripts();
+  await expect(tributes(page)).toHaveText(['Ana', 'Beto', 'Caro', 'Dani'], { timeout: 20000 });
+  await expect(nameInput(page)).toHaveValue('Eli');
+
+  const created = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().endsWith('/api/matches')
+  );
+  await start(page).tap();
+  expect((await created).postDataJSON().participant_names).toEqual(['Ana', 'Beto', 'Caro', 'Dani', 'Eli']);
+});
+
+test('MC-17 an unreadable history does not block the setup when duplicating', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('hunger-games.local-matches.v1', '{bad-json'));
+  await page.goto('/?prefill=missing');
+  await expect(start(page)).toBeEnabled({ timeout: 20000 });
+  await nameInput(page).fill('Ana\n');
+  await expect(tributes(page)).toHaveText(['Ana']);
+});
+
+test('MC-18 duplicating a saga match shows which saga is selected', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 664 });
+  await page.getByRole('button', { name: 'Percy Jackson', exact: true }).tap();
+  await expect(page.getByTestId('composer-tributes').getByRole('listitem').first()).toBeVisible();
+  await start(page).tap();
+  await expect(page).toHaveURL(/\/sessions\//, { timeout: 20000 });
+  await page.goto('/sessions');
+  await page.getByRole('link', { name: 'Duplicar' }).tap();
+  const chip = page.getByRole('button', { name: 'Percy Jackson', exact: true });
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip).toBeInViewport({ ratio: 1 });
+});

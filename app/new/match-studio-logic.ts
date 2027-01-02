@@ -392,3 +392,29 @@ export function nextDefaultRosterName(
   return defaultName(position);
 }
 
+/** The names worth saving with a match: the ones the catalog can't give back. */
+export function collectRosterNames(
+  characterIds: string[],
+  names: string[],
+  catalogName: (characterId: string) => string
+): Record<string, string> | undefined {
+  const entries = characterIds
+    .map((characterId, index) => [characterId, names[index]] as const)
+    .filter(([characterId, name]) => name !== characterId && name !== catalogName(characterId));
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+/** Names for a saved roster. Typed tributes saved without a name get "Tributo N", not their id. */
+export function restoreRosterNames(
+  characterIds: string[],
+  savedNames: Record<string, string> | undefined,
+  defaultName: (position: number) => string
+): Record<string, string> {
+  const names = { ...savedNames };
+  for (const characterId of characterIds) {
+    if (names[characterId] === undefined && characterId.startsWith('custom-')) {
+      names[characterId] = nextDefaultRosterName(Object.values(names), defaultName);
+    }
+  }
+  return names;
+}
