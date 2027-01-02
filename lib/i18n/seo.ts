@@ -13,7 +13,7 @@ const EN_FAQ: FaqEntry[] = [
   {
     question: 'How do I play the Hunger Games simulator online?',
     answer:
-      'Pick characters or start from scratch, build a roster of at least 10 tributes and press Start to watch the arena advance automatically.'
+      'Pick characters or start from scratch, build a roster of up to 48 tributes and press Start to watch the arena advance automatically. There is no minimum: with fewer than 2, random tributes join.'
   },
   {
     question: 'Can I use my own names in the simulator?',
@@ -56,7 +56,7 @@ const PT_FAQ: FaqEntry[] = [
   {
     question: 'Como jogar o simulador de Jogos Vorazes online?',
     answer:
-      'Escolha personagens ou comece do zero, monte um elenco de pelo menos 10 tributos e aperte Iniciar para ver a arena avançar automaticamente.'
+      'Escolha personagens ou comece do zero, monte um elenco de até 48 tributos e aperte Iniciar para ver a arena avançar automaticamente. Não há mínimo: com menos de 2, entram tributos ao acaso.'
   },
   {
     question: 'Posso usar meus próprios nomes no simulador?',

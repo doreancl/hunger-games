@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useKeyboardInset } from '@/app/components/mobile-keyboard';
 import { ResetRosterButton } from './reset-roster-button';
 import { useMessages } from '@/lib/i18n/client';
-import { MAX_ROSTER_SIZE, MIN_ROSTER_SIZE } from '@/lib/local-matches';
+import { MAX_ROSTER_SIZE, RANDOM_ROSTER_SIZE, startFillCount } from '@/lib/local-matches';
 import { parseRosterNames } from '@/lib/roster-names';
 import { cn } from '@/lib/utils';
 
@@ -64,7 +64,8 @@ export function MobileComposer(props: MobileComposerProps) {
   const keyboardInset = useKeyboardInset();
 
   const count = characterIds.length;
-  const missing = Math.max(0, MIN_ROSTER_SIZE - count);
+  const roomForRandom = Math.max(0, RANDOM_ROSTER_SIZE - count);
+  const randomAtStart = startFillCount(count);
   const excess = Math.max(0, count - MAX_ROSTER_SIZE);
   const franchiseName = props.franchises.find(
     (franchise) => franchise.franchise_id === selectedFranchiseId
@@ -222,7 +223,7 @@ export function MobileComposer(props: MobileComposerProps) {
 
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3">
           <h2 className="m-0 text-lg font-bold text-foreground">{t.composer.title}</h2>
-          {missing > 0 ? (
+          {roomForRandom > 0 ? (
             <Button
               type="button"
               variant="outline"
@@ -230,12 +231,12 @@ export function MobileComposer(props: MobileComposerProps) {
               disabled={!isReady}
               onClick={() =>
                 withPendingText((latest) =>
-                  latest.onFillRandom(Math.max(0, MIN_ROSTER_SIZE - latest.characterIds.length))
+                  latest.onFillRandom(Math.max(0, RANDOM_ROSTER_SIZE - latest.characterIds.length))
                 )
               }
             >
               <Dices data-icon="inline-start" aria-hidden="true" />
-              {t.composer.fillRandom(missing)}
+              {t.composer.fillRandom(roomForRandom)}
             </Button>
           ) : props.hasRosterChanges ? (
             <ResetRosterButton
@@ -341,32 +342,19 @@ export function MobileComposer(props: MobileComposerProps) {
         </form>
 
         <div className="flex items-center gap-4">
-          <div className="grid min-w-0 flex-1 gap-2">
-            <strong className="text-sm text-foreground" role="status" data-testid="composer-count">
-              {excess > 0
-                ? t.composer.countOverMax(count, MAX_ROSTER_SIZE)
-                : missing > 0
-                  ? t.composer.countOfMin(count, MIN_ROSTER_SIZE)
-                  : t.composer.count(count)}
-            </strong>
-            <span className="flex gap-1" aria-hidden="true">
-              {Array.from({ length: MIN_ROSTER_SIZE }, (_, index) => (
-                <span
-                  key={index}
-                  className={cn(
-                    'h-1.5 flex-1 rounded-full',
-                    index < count ? 'bg-primary' : 'bg-border'
-                  )}
-                />
-              ))}
-            </span>
-          </div>
-          {props.canStart ? (
+          <strong className="min-w-0 flex-1 text-sm text-foreground" role="status" data-testid="composer-count">
+            {randomAtStart > 0
+              ? t.composer.countWithRandom(count, randomAtStart)
+              : count >= MAX_ROSTER_SIZE
+                ? t.composer.countOfMax(count, MAX_ROSTER_SIZE)
+                : t.composer.count(count)}
+          </strong>
+          {excess === 0 ? (
             <Button
               type="button"
               className="h-12 px-5 text-base font-bold"
               aria-label={t.setup.startAria}
-              disabled={props.isBusy}
+              disabled={props.isBusy || !props.canStart}
               onClick={() =>
                 withPendingText((latest) => {
                   // The pending name can push the roster over the maximum.
@@ -383,14 +371,10 @@ export function MobileComposer(props: MobileComposerProps) {
             <Button
               type="button"
               variant="secondary"
-              className="h-12 px-5 text-base font-bold"
-              onClick={() => {
-                if (missing > 0) {
-                  inputRef.current?.focus();
-                }
-              }}
+              className="h-12 px-5 text-base font-bold disabled:opacity-100"
+              disabled
             >
-              {excess > 0 ? t.composer.excess(excess) : t.composer.missing(missing)}
+              {t.composer.excess(excess)}
             </Button>
           )}
         </div>

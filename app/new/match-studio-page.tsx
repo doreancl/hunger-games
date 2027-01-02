@@ -9,6 +9,8 @@ import {
   getSetupValidation,
   loadLocalMatchesFromStorage,
   MAX_ROSTER_SIZE,
+  RANDOM_ROSTER_SIZE,
+  startFillCount,
   saveLocalMatchesToStorage,
   type LocalMatchSummary
 } from '@/lib/local-matches';
@@ -347,7 +349,8 @@ export function MatchStudioPage({
     () => getSetupValidation(selectedCharacters),
     [selectedCharacters]
   );
-  const setupCanStart = setupValidation.is_valid && !isCatalogEmpty && !hasEmptySelectionState;
+  const setupCanStart = setupValidation.is_valid && !isCatalogEmpty && isSetupSettled;
+  const randomNamesAtStart = startFillCount(selectedCharacters.length);
 
   const aliveCount = runtime
     ? countAlive(runtimeParticipants)
@@ -740,19 +743,24 @@ export function MatchStudioPage({
     );
   }
 
-  function addRosterNames(names: string[]) {
+  /** Returns the ids of the new tributes, in the same order as the names. */
+  function addRosterNames(names: string[]): string[] {
     const entries = names.map((name, index) => {
       const generatedId = createBrowserUuid() ?? Math.random().toString(16).slice(2);
       return [`custom-${generatedId.slice(0, 8)}-${index}`, name] as const;
     });
     setRosterNameOverrides((current) => ({ ...current, ...Object.fromEntries(entries) }));
     setSelectedCharacters((previous) => [...previous, ...entries.map(([id]) => id)]);
+    return entries.map(([id]) => id);
   }
 
   function fillRosterAtRandom(count: number) {
-    addRosterNames(
-      pickUnusedNames(RANDOM_ROSTER_NAMES, selectedCharacters.map(rosterCharacterName), count)
+    const names = pickUnusedNames(
+      RANDOM_ROSTER_NAMES,
+      selectedCharacters.map(rosterCharacterName),
+      count
     );
+    return { names, characterIds: addRosterNames(names) };
   }
 
   function removeRosterCharacter(characterId: string) {
@@ -777,7 +785,7 @@ export function MatchStudioPage({
   }
 
   function generateRandomRoster() {
-    const names = [...RANDOM_ROSTER_NAMES].sort(() => Math.random() - 0.5).slice(0, 10);
+    const names = [...RANDOM_ROSTER_NAMES].sort(() => Math.random() - 0.5).slice(0, RANDOM_ROSTER_SIZE);
     const timestamp = Date.now();
     const characterIds = names.map((_, index) => {
       const generatedId = createBrowserUuid() ?? `${timestamp}-${index}`;
@@ -805,10 +813,6 @@ export function MatchStudioPage({
         setInfoMessage(t.notices.emptyCatalog);
         return;
       }
-      if (hasEmptySelectionState) {
-        setInfoMessage(t.notices.pickFranchiseForRandom);
-        return;
-      }
       setInfoMessage(t.notices.invalidConfig);
       return;
     }
@@ -816,10 +820,15 @@ export function MatchStudioPage({
     setIsBusy(true);
     setInfoMessage(null);
 
+    // The state updates of the fill arrive in the next render, so this start uses its result.
+    const fill = randomNamesAtStart > 0 ? fillRosterAtRandom(randomNamesAtStart) : null;
+    const rosterCharacterIds = [...selectedCharacters, ...(fill?.characterIds ?? [])];
+    const participantNames = [...startParticipantNames, ...(fill?.names ?? [])];
+
     try {
       const createMatchPayload: CreateMatchRequest = {
-        roster_character_ids: selectedCharacters,
-        ...(hasRosterNameOverrides ? { participant_names: startParticipantNames } : {}),
+        roster_character_ids: rosterCharacterIds,
+        ...(hasRosterNameOverrides || fill ? { participant_names: participantNames } : {}),
         settings: {
           surprise_level: surpriseLevel,
           event_profile: eventProfile,
@@ -863,7 +872,7 @@ export function MatchStudioPage({
       const nowIso = new Date().toISOString();
       const newSummaryBase = createLocalMatchFromSetup(
         {
-          roster_character_ids: selectedCharacters,
+          roster_character_ids: rosterCharacterIds,
           seed: seed.trim() === '' ? null : seed.trim(),
           simulation_speed: simulationSpeed,
           event_profile: eventProfile,
@@ -891,7 +900,7 @@ export function MatchStudioPage({
           franchiseOptions.find((franchise) => franchise.franchise_id === selectedFranchiseId)
             ?.franchise_name ?? null,
         movie_count: selectedMovieIds.length,
-        roster_size: selectedCharacters.length,
+        roster_size: rosterCharacterIds.length,
         event_profile: eventProfile,
         surprise_level: surpriseLevel,
         autosave_enabled: autosaveEnabled
@@ -1351,10 +1360,12 @@ export function MatchStudioPage({
       id: 'roster',
       label: t.setup.stepRoster,
       detail:
-        selectedCharacters.length >= 10
-          ? t.setup.selectedCharacters(selectedCharacters.length)
-          : t.setup.selectedCharactersOf(selectedCharacters.length, 10),
-      isComplete: selectedCharacters.length >= 10
+        randomNamesAtStart > 0
+          ? t.composer.countWithRandom(selectedCharacters.length, randomNamesAtStart)
+          : selectedCharacters.length >= MAX_ROSTER_SIZE
+            ? t.composer.countOfMax(selectedCharacters.length, MAX_ROSTER_SIZE)
+            : t.setup.selectedCharacters(selectedCharacters.length),
+      isComplete: selectedCharacters.length <= MAX_ROSTER_SIZE
     }
   ];
 

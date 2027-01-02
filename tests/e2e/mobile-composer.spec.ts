@@ -15,7 +15,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('MC-01 a pasted list fills the roster and starts with those names', async ({ page }) => {
-  await expect(start(page)).toBeHidden();
   await nameInput(page).fill(FRIENDS.map((name, index) => `${index + 1}. ${name}`).join('\n'));
 
   await expect(tributes(page)).toHaveText(FRIENDS);
@@ -31,9 +30,9 @@ test('MC-02 Enter adds names one by one and the rest can be filled at random', a
     await page.keyboard.type(name);
     await page.keyboard.press('Enter');
   }
-  await expect(count(page)).toHaveText('7 de 10 tributos');
+  await expect(count(page)).toHaveText('7 tributos');
 
-  await page.getByRole('button', { name: 'Completar 3 al azar' }).tap();
+  await page.getByRole('button', { name: 'Añadir 3 al azar' }).tap();
   await expect(tributes(page)).toHaveCount(10);
   await expect(tributes(page).first()).toHaveText('Ana');
   await expect(start(page)).toBeInViewport();
@@ -48,7 +47,7 @@ test('MC-03 choosing a saga adds its movies without losing typed names', async (
   await expect(movie).toHaveAttribute('aria-pressed', 'true');
   await movie.tap();
   await expect(movie).toHaveAttribute('aria-pressed', 'false');
-  await expect(count(page)).toHaveText('8 de 10 tributos');
+  await expect(count(page)).toHaveText('8 tributos');
 
   await page.getByRole('button', { name: 'Mis nombres' }).tap();
   await expect(tributes(page)).toHaveText(['Ana', 'Beto']);
@@ -177,5 +176,28 @@ for (const path of ['/', '/en', '/pt', '/sessions']) {
     expect(layout.logoLeft).toBe(layout.titleLeft);
     expect(layout.centers).toBe(1);
     expect(layout.smallest).toBeGreaterThanOrEqual(44);
+  });
+}
+
+for (const { typed, total, text } of [
+  { typed: [], total: 10, text: 'Sin nombres: entran 10 al azar' },
+  { typed: ['Ana'], total: 10, text: '1 tributo + 9 al azar' },
+  { typed: ['Ana', 'Beto'], total: 2, text: '2 tributos' }
+]) {
+  test(`MC-12 a match can start with ${typed.length} names`, async ({ page }) => {
+    if (typed.length > 0) {
+      await nameInput(page).fill(`${typed.join('\n')}\n`);
+    }
+    await expect(count(page)).toHaveText(text);
+    const created = page.waitForRequest(
+      (request) => request.method() === 'POST' && request.url().endsWith('/api/matches')
+    );
+    await start(page).tap();
+    const { participant_names: names } = (await created).postDataJSON() as {
+      participant_names: string[];
+    };
+    expect(names.slice(0, typed.length)).toEqual(typed);
+    expect(new Set(names).size).toBe(total);
+    await expect(page).toHaveURL(/\/sessions\//, { timeout: 20000 });
   });
 }

@@ -100,5 +100,5 @@ test('mobile keyboard: the composer and the start button stay above the keyboard
   await page.getByRole('button', { name: 'Añadir tributo' }).tap();
   await expect(input).toBeFocused();
   await expect(input).toHaveValue('');
-  await expect(page.getByTestId('composer-count')).toHaveText('1 de 10 tributos');
+  await expect(page.getByTestId('composer-count')).toHaveText('1 tributo + 9 al azar');
 });

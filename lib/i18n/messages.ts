@@ -6,7 +6,6 @@ const es = {
     autosaveOn: 'Guardado local activado.',
     seedUnavailable: 'No fue posible generar seed automatica en este navegador.',
     emptyCatalog: 'No hay personajes disponibles en el catalogo.',
-    pickFranchiseForRandom: 'Selecciona una franquicia y al menos una pelicula para generar roster.',
     invalidConfig: 'Config invalida. Revisa el roster antes de iniciar.',
     started: (code: string) => `Simulacion iniciada (${code}).`,
     matchNotFound: 'No se encontro la partida seleccionada.',
@@ -152,7 +151,6 @@ const es = {
     stepMoviesPending: 'Marca al menos una pelicula',
     stepRoster: '2 Roster',
     selectedCharacters: (count: number) => `${count} personajes seleccionados`,
-    selectedCharactersOf: (count: number, min: number) => `${count}/${min} personajes seleccionados`,
     startAria: 'Iniciar simulacion',
     start: 'Iniciar',
     title: 'Setup de partida',
@@ -202,7 +200,7 @@ const es = {
     ownNames: 'Mis nombres',
     movies: 'Películas',
     title: 'Tus tributos',
-    fillRandom: (count: number) => `Completar ${count} al azar`,
+    fillRandom: (count: number) => `Añadir ${count} al azar`,
     empty: 'Escribe un nombre abajo o pega tu lista completa.',
     placeholder: 'Nombre, o pega tu lista',
     inputAria: 'Nombre del tributo',
@@ -210,9 +208,11 @@ const es = {
     addName: 'Añadir tributo',
     saveName: 'Guardar nombre',
     count: (count: number) => `${count} tributos`,
-    countOfMin: (count: number, min: number) => `${count} de ${min} tributos`,
-    countOverMax: (count: number, max: number) => `${count} tributos (máximo ${max})`,
-    missing: (count: number) => `Faltan ${count}`,
+    countWithRandom: (count: number, random: number) =>
+      count === 0
+        ? `Sin nombres: entran ${random} al azar`
+        : `${count} tributo + ${random} al azar`,
+    countOfMax: (count: number, max: number) => `${count} tributos (máximo ${max})`,
     excess: (count: number) => `Sobran ${count}`
   },
   runtime: {
@@ -257,7 +257,6 @@ const en: Messages = {
     autosaveOn: 'Local save turned on.',
     seedUnavailable: 'Could not generate a random seed in this browser.',
     emptyCatalog: 'No characters are available in the catalog.',
-    pickFranchiseForRandom: 'Pick a franchise and at least one movie to generate a roster.',
     invalidConfig: 'Invalid setup. Check the roster before starting.',
     started: (code) => `Simulation started (${code}).`,
     matchNotFound: 'The selected match was not found.',
@@ -402,7 +401,6 @@ const en: Messages = {
     stepMoviesPending: 'Check at least one movie',
     stepRoster: '2 Roster',
     selectedCharacters: (count) => `${count} characters selected`,
-    selectedCharactersOf: (count, min) => `${count}/${min} characters selected`,
     startAria: 'Start simulation',
     start: 'Start',
     title: 'Match setup',
@@ -452,7 +450,7 @@ const en: Messages = {
     ownNames: 'My own names',
     movies: 'Movies',
     title: 'Your tributes',
-    fillRandom: (count) => `Fill ${count} at random`,
+    fillRandom: (count) => `Add ${count} at random`,
     empty: 'Type a name below or paste your whole list.',
     placeholder: 'Name, or paste your list',
     inputAria: 'Tribute name',
@@ -460,9 +458,11 @@ const en: Messages = {
     addName: 'Add tribute',
     saveName: 'Save name',
     count: (count) => `${count} tributes`,
-    countOfMin: (count, min) => `${count} of ${min} tributes`,
-    countOverMax: (count, max) => `${count} tributes (max ${max})`,
-    missing: (count) => `${count} to go`,
+    countWithRandom: (count, random) =>
+      count === 0
+        ? `No names: ${random} random tributes`
+        : `${count} tribute + ${random} at random`,
+    countOfMax: (count, max) => `${count} tributes (max ${max})`,
     excess: (count) => `${count} too many`
   },
   runtime: {
@@ -505,7 +505,6 @@ const pt: Messages = {
     autosaveOn: 'Salvamento local ativado.',
     seedUnavailable: 'Não foi possível gerar uma seed aleatória neste navegador.',
     emptyCatalog: 'Não há personagens disponíveis no catálogo.',
-    pickFranchiseForRandom: 'Escolha uma franquia e pelo menos um filme para gerar o elenco.',
     invalidConfig: 'Configuração inválida. Revise o elenco antes de iniciar.',
     started: (code) => `Simulação iniciada (${code}).`,
     matchNotFound: 'A partida selecionada não foi encontrada.',
@@ -650,7 +649,6 @@ const pt: Messages = {
     stepMoviesPending: 'Marque pelo menos um filme',
     stepRoster: '2 Elenco',
     selectedCharacters: (count) => `${count} personagens selecionados`,
-    selectedCharactersOf: (count, min) => `${count}/${min} personagens selecionados`,
     startAria: 'Iniciar simulação',
     start: 'Iniciar',
     title: 'Configuração da partida',
@@ -700,7 +698,7 @@ const pt: Messages = {
     ownNames: 'Meus nomes',
     movies: 'Filmes',
     title: 'Seus tributos',
-    fillRandom: (count) => `Completar ${count} ao acaso`,
+    fillRandom: (count) => `Adicionar ${count} ao acaso`,
     empty: 'Escreva um nome abaixo ou cole sua lista completa.',
     placeholder: 'Nome, ou cole sua lista',
     inputAria: 'Nome do tributo',
@@ -708,9 +706,11 @@ const pt: Messages = {
     addName: 'Adicionar tributo',
     saveName: 'Salvar nome',
     count: (count) => `${count} tributos`,
-    countOfMin: (count, min) => `${count} de ${min} tributos`,
-    countOverMax: (count, max) => `${count} tributos (máximo ${max})`,
-    missing: (count) => `Faltam ${count}`,
+    countWithRandom: (count, random) =>
+      count === 0
+        ? `Sem nomes: entram ${random} ao acaso`
+        : `${count} tributo + ${random} ao acaso`,
+    countOfMax: (count, max) => `${count} tributos (máximo ${max})`,
     excess: (count) => `Sobram ${count}`
   },
   runtime: {

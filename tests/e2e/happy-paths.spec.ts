@@ -138,7 +138,7 @@ test('HP-00 new match opens clean setup even when a saved match exists', async (
   await expect(page.getByRole('heading', { name: 'Setup de partida' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Partir de cero' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '1.1) Peliculas' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Iniciar simulacion' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Iniciar simulacion' })).toBeEnabled();
   await expect(page.getByPlaceholder('manual o aleatoria')).toHaveValue('');
   await expect(page.getByRole('combobox', { name: 'Ritmo inicial' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Feed narrativo' })).toHaveCount(0);
