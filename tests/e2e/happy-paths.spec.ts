@@ -240,7 +240,8 @@ test('HP-15 duplicates a saved match from history into a ready-to-start setup', 
   await page.goto('/sessions');
   await page.getByRole('link', { name: 'Reanudar' }).first().click();
   await expect(page.getByTestId('feed-item').first()).toBeVisible();
-  await expect(page.getByTestId('kpi-turn')).toContainText(String(expectedTurn));
+  // A resumed match plays on by itself, so the turn can already be higher.
+  expect(await getRuntimeTurn(page)).toBeGreaterThanOrEqual(expectedTurn);
 });
 
 test('HP-06 turns autosave off and removes active runtime + match summary', async ({ page }) => {

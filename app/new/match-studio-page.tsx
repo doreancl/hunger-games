@@ -56,7 +56,9 @@ import {
   waitMs,
   type PlaybackSpeed,
   type TransitionOverlayState,
-  nextDefaultRosterName
+  collectRosterNames,
+  nextDefaultRosterName,
+  restoreRosterNames
 } from './match-studio-logic';
 import { useRosterSelection } from './use-roster-selection';
 import { CatalogSelection } from './components/catalog-selection';
@@ -348,7 +350,9 @@ export function MatchStudioPage({
     () => getSetupValidation(selectedCharacters),
     [selectedCharacters]
   );
-  const setupCanStart = setupValidation.is_valid && !isCatalogEmpty && isSetupSettled;
+  // Duplicating replaces the roster once the saved match loads, so names must wait for that.
+  const isSetupReady = isSetupSettled && (!prefillMatchId || hasAutoPrefilled);
+  const setupCanStart = setupValidation.is_valid && !isCatalogEmpty && isSetupReady;
   const randomNamesAtStart = startFillCount(selectedCharacters.length);
 
   const aliveCount = runtime
@@ -448,7 +452,9 @@ export function MatchStudioPage({
   }, [displayCharacterName, runtimeParticipants, selectedCharacters]);
 
   const applySetupFromMatch = useCallback((match: LocalMatchSummary) => {
-    setRosterNameOverrides({});
+    setRosterNameOverrides(
+      restoreRosterNames(match.roster_character_ids, match.roster_names, t.roster.defaultName)
+    );
     setNewRosterCharacterId(null);
     setSelectedCharacters(match.roster_character_ids);
     setSelectionFromRoster(match.roster_character_ids);
@@ -461,7 +467,7 @@ export function MatchStudioPage({
       catalogCharacters
     );
     setIsScratchMode(franchiseId === null);
-  }, [catalogCharacters, setSelectionFromRoster]);
+  }, [catalogCharacters, setSelectionFromRoster, t]);
 
   const resetSetupToDefaults = useCallback(() => {
     setRosterNameOverrides({});
@@ -605,6 +611,8 @@ export function MatchStudioPage({
 
     if (error) {
       setInfoMessage(error);
+      // There is nothing to duplicate from, so the setup must not wait for it.
+      setHasAutoPrefilled(true);
       return;
     }
 
@@ -874,7 +882,8 @@ export function MatchStudioPage({
           seed: null,
           simulation_speed: simulationSpeed,
           event_profile: eventProfile,
-          surprise_level: surpriseLevel
+          surprise_level: surpriseLevel,
+          roster_names: collectRosterNames(rosterCharacterIds, participantNames, characterName)
         },
         nowIso,
         matchId
@@ -1296,6 +1305,11 @@ export function MatchStudioPage({
 
     const existing = localMatches.find((item) => item.id === match.id);
     const nowIso = new Date().toISOString();
+    const rosterNames = collectRosterNames(
+      runtimeParticipants.map((participant) => participant.character_id),
+      runtimeParticipants.map((participant) => participant.display_name),
+      characterName
+    );
     const summary: LocalMatchSummary = {
       id: match.id,
       created_at: existing?.created_at ?? nowIso,
@@ -1305,7 +1319,8 @@ export function MatchStudioPage({
       turn_number: match.turn_number,
       alive_count: countAlive(runtimeParticipants),
       total_participants: runtimeParticipants.length,
-      settings
+      settings,
+      ...(rosterNames ? { roster_names: rosterNames } : {})
     };
 
     const nextMatches = [summary, ...localMatches.filter((match) => match.id !== summary.id)];
@@ -1557,7 +1572,7 @@ export function MatchStudioPage({
             <>
               {!isCatalogEmpty ? (
                 <MobileComposer
-                  isReady={isSetupSettled}
+                  isReady={isSetupReady}
                   franchises={franchiseOptions}
                   selectedFranchiseId={selectedFranchiseId}
                   onSelectSource={selectMobileSource}
