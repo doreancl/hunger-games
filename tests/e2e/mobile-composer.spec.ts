@@ -87,8 +87,9 @@ test('MC-06 a list pasted before the page finishes loading is not lost', async (
   await page.goto('/', { waitUntil: 'commit' });
   await nameInput(page).fill('Ana\nBeto');
   releaseScripts();
-  await expect(tributes(page)).toHaveText(['Ana', 'Beto'], { timeout: 20000 });
-  await expect(nameInput(page)).toHaveValue('');
+  // The last line has no Enter yet: it may still be half typed, so it stays in the field.
+  await expect(tributes(page)).toHaveText(['Ana'], { timeout: 20000 });
+  await expect(nameInput(page)).toHaveValue('Beto');
 });
 
 test('MC-07 dropping a movie keeps the characters other selected movies share', async ({ page }) => {
@@ -149,7 +150,8 @@ test('MC-10 names sent while the page finishes loading are kept once', async ({ 
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.goto('/');
-  await expect(tributes(page)).toHaveText(['Ana', 'Beto'], { timeout: 20000 });
+  await expect(tributes(page)).toHaveText(['Ana'], { timeout: 20000 });
+  await expect(nameInput(page)).toHaveValue('Beto');
 });
 
 for (const path of ['/', '/en', '/pt', '/sessions']) {
@@ -201,3 +203,27 @@ for (const { typed, total, text } of [
     await expect(page).toHaveURL(/\/sessions\//, { timeout: 20000 });
   });
 }
+
+test('MC-13 names typed at a normal pace while the page loads are not split', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  await page.goto('/', { waitUntil: 'commit' });
+  await nameInput(page).focus();
+  for (const name of FRIENDS.slice(0, 6)) {
+    await page.keyboard.type(name, { delay: 110 });
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.type('Gabi', { delay: 110 });
+  await expect(tributes(page)).toHaveText(FRIENDS.slice(0, 6), { timeout: 20000 });
+  await expect(nameInput(page)).toHaveValue('Gabi');
+});
+
+test('MC-14 a start that fails keeps the names', async ({ page }) => {
+  await page.route('**/api/matches', (route) => route.fulfill({ status: 500, body: '{}' }));
+  await nameInput(page).fill(FRIENDS.join('\n'));
+  const failed = page.waitForResponse('**/api/matches');
+  await start(page).tap();
+  await failed;
+  await expect(start(page)).toBeEnabled();
+  await expect(tributes(page)).toHaveText(FRIENDS);
+});

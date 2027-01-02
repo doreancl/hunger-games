@@ -55,11 +55,10 @@ function shortMovieTitle(title: string, franchiseName: string | undefined): stri
 export function MobileComposer(props: MobileComposerProps) {
   const { characterIds, characterName, isReady, selectedFranchiseId } = props;
   const t = useMessages();
-  const [text, setText] = useState('');
+  const [hasText, setHasText] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const lastTributeRef = useRef<HTMLLIElement | null>(null);
-  const earlyTextRef = useRef('');
   const previousCountRef = useRef(characterIds.length);
   const keyboardInset = useKeyboardInset();
 
@@ -85,21 +84,31 @@ export function MobileComposer(props: MobileComposerProps) {
     latestPropsRef.current = props;
   });
 
+  // The browser owns the field's text (the textarea is uncontrolled). On a slow connection people
+  // type while React loads, and a controlled field would overwrite what they just typed.
+  const fieldText = () => inputRef.current?.value ?? '';
+  function setFieldText(value: string) {
+    if (inputRef.current) {
+      inputRef.current.value = value;
+    }
+    setHasText(value.trim() !== '');
+  }
+
   /** Saves a name typed but not sent yet, then acts on the roster that includes it. */
   function withPendingText(action: (latest: MobileComposerProps) => void) {
-    if (text !== '' || activeEditingId) {
-      flushSync(() => submit(text));
+    if (fieldText() !== '' || activeEditingId) {
+      flushSync(submit);
     }
     action(latestPropsRef.current);
   }
 
-  function submit(raw: string) {
+  function submit() {
     if (!isReady) {
-      earlyTextRef.current += `${raw}\n`;
-      setText('');
+      // Waits in the field, as a finished line, until the page can take it.
+      setFieldText(`${fieldText()}\n`);
       return;
     }
-    const names = parseRosterNames(raw);
+    const names = parseRosterNames(fieldText());
     if (activeEditingId) {
       const [name, ...rest] = names;
       if (name) {
@@ -112,47 +121,41 @@ export function MobileComposer(props: MobileComposerProps) {
       props.onAddNames(names);
     }
     setEditingId(null);
-    setText('');
+    setFieldText('');
   }
 
-  function onTextChange(value: string) {
-    // Covers both the Enter key and a pasted list.
-    if (value.includes('\n')) {
-      submit(value);
+  function onTextChange() {
+    // A line break is the Enter key or a pasted list.
+    if (isReady && fieldText().includes('\n')) {
+      submit();
     } else {
-      setText(value);
+      setHasText(fieldText().trim() !== '');
     }
   }
 
-  // On a slow connection the field is usable before the page is. earlyTextRef holds, in the order
-  // it was typed, what came before React mounted (the next render would reset the field) and any
-  // names sent before the page was ready (see submit).
-  useEffect(() => {
-    const input = inputRef.current;
-    if (input && input.value !== '') {
-      earlyTextRef.current = input.value;
-      input.value = '';
-    }
-  }, []);
-  useEffect(() => {
-    if (!isReady || earlyTextRef.current === '') {
+  // Takes the lines finished while the page loaded. The last one may still be half typed. A layout
+  // effect, so no key can arrive in between and send that line as it is.
+  useLayoutEffect(() => {
+    if (!isReady) {
       return;
     }
-    const early = earlyTextRef.current + text;
-    earlyTextRef.current = '';
-    if (early.includes('\n')) {
-      latestPropsRef.current.onAddNames(parseRosterNames(early));
-      setText('');
-    } else {
-      setText(early);
+    const lastBreak = fieldText().lastIndexOf('\n');
+    if (lastBreak === -1) {
+      setHasText(fieldText().trim() !== '');
+      return;
     }
-  }, [isReady, text]);
+    const names = parseRosterNames(fieldText().slice(0, lastBreak));
+    setFieldText(fieldText().slice(lastBreak + 1));
+    if (names.length > 0) {
+      latestPropsRef.current.onAddNames(names);
+    }
+  }, [isReady]);
 
   function startEditing(characterId: string) {
     if (characterId !== activeEditingId) {
       withPendingText((latest) => {
         setEditingId(characterId);
-        setText(latest.characterName(characterId));
+        setFieldText(latest.characterName(characterId));
       });
     }
     inputRef.current?.focus();
@@ -242,7 +245,7 @@ export function MobileComposer(props: MobileComposerProps) {
             <ResetRosterButton
               onReset={() => {
                 setEditingId(null);
-                setText('');
+                setFieldText('');
                 props.onReset();
               }}
             />
@@ -280,7 +283,7 @@ export function MobileComposer(props: MobileComposerProps) {
                     onClick={() => {
                       if (characterId === activeEditingId) {
                         setEditingId(null);
-                        setText('');
+                        setFieldText('');
                       }
                       props.onRemove(characterId);
                     }}
@@ -305,7 +308,7 @@ export function MobileComposer(props: MobileComposerProps) {
           className="flex items-center gap-1 rounded-xl border bg-background p-1 pl-3 focus-within:ring-2 focus-within:ring-ring"
           onSubmit={(event) => {
             event.preventDefault();
-            submit(text);
+            submit();
           }}
         >
           {/* A textarea, not an input: an input drops the line breaks of a pasted list. */}
@@ -316,19 +319,18 @@ export function MobileComposer(props: MobileComposerProps) {
             aria-label={activeEditingId ? t.composer.renameAria : t.composer.inputAria}
             placeholder={t.composer.placeholder}
             autoComplete="off"
-            value={text}
-            onChange={(event) => onTextChange(event.target.value)}
+            onChange={onTextChange}
           />
           <button
             type="submit"
             aria-label={activeEditingId ? t.composer.saveName : t.composer.addName}
-            disabled={text.trim() === ''}
+            disabled={!hasText}
             className={cn(
               'grid size-10 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring',
               // Not `disabled:bg-*`: the Eng Runbook theme overrides it wherever bg-primary is set.
-              text.trim() === ''
-                ? 'bg-secondary text-muted-foreground'
-                : 'bg-primary text-primary-foreground'
+              hasText
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-secondary text-muted-foreground'
             )}
             // Keep the keyboard open so the next name can be typed straight away.
             onMouseDown={(event) => event.preventDefault()}

@@ -226,6 +226,7 @@ export function MatchStudioPage({
   const [hasLoadedLocalState, setHasLoadedLocalState] = useState(false);
   const [isSetupSettled, setIsSetupSettled] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const hasFailedStartRef = useRef(false);
   const [latestFeedEventId, setLatestFeedEventId] = useState<string | null>(null);
   const [hasAutoResumed, setHasAutoResumed] = useState(false);
   const [hasAutoPrefilled, setHasAutoPrefilled] = useState(false);
@@ -621,6 +622,11 @@ export function MatchStudioPage({
     if (!hasHydrated || isBusy || isSessionView) {
       return;
     }
+    if (hasFailedStartRef.current) {
+      // Keep the roster so the person can try again.
+      hasFailedStartRef.current = false;
+      return;
+    }
 
     clearEditorStateForNewMatch();
   }, [clearEditorStateForNewMatch, hasHydrated, isBusy, isSessionView]);
@@ -930,6 +936,7 @@ export function MatchStudioPage({
       router.replace(`/sessions/${matchId}`, { scroll: false });
       setInfoMessage(t.notices.started(shortId(matchId)));
     } catch (error) {
+      hasFailedStartRef.current = true;
       const errorMessage = error instanceof Error ? error.message : 'No fue posible iniciar la simulacion.';
       setInfoMessage(errorMessage);
       setPlaybackSpeed('pause');
