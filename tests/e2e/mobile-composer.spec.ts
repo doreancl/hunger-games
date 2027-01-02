@@ -11,7 +11,8 @@ const start = (page: Page) => page.getByRole('button', { name: 'Iniciar simulaci
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await page.waitForLoadState('networkidle');
+  // Until the page is ready, the last line of a pasted list waits in the field (MC-06).
+  await expect(start(page)).toBeEnabled({ timeout: 20000 });
 });
 
 test('MC-01 a pasted list fills the roster and starts with those names', async ({ page }) => {
