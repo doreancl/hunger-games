@@ -108,11 +108,13 @@ const localMatchSummarySchema = z
     }
   });
 
+const localMatchesListSchema = z.array(localMatchSummarySchema);
+
 const localMatchesSnapshotEnvelopeSchema = z
   .object({
     snapshot_version: z.literal(LOCAL_MATCHES_SNAPSHOT_VERSION),
     checksum: nonEmptyStringSchema,
-    matches: z.array(localMatchSummarySchema)
+    matches: localMatchesListSchema
   })
   .strict();
 
@@ -140,7 +142,7 @@ function checksumFNV1a(raw: string): string {
 
 function buildSnapshotChecksum(
   snapshotVersion: typeof LOCAL_MATCHES_SNAPSHOT_VERSION,
-  matches: LocalMatchSummary[]
+  matches: unknown
 ): string {
   return checksumFNV1a(
     JSON.stringify({
@@ -150,7 +152,12 @@ function buildSnapshotChecksum(
   );
 }
 
-function buildSnapshotEnvelope(matches: LocalMatchSummary[]): LocalMatchesSnapshotEnvelope {
+/**
+ * The checksum depends on key order, and reading puts the keys in schema order. Parsing here writes
+ * that same order, whatever order the caller used, and throws on a match that could not be read back.
+ */
+function buildSnapshotEnvelope(input: LocalMatchSummary[]): LocalMatchesSnapshotEnvelope {
+  const matches = localMatchesListSchema.parse(input);
   const checksum = buildSnapshotChecksum(LOCAL_MATCHES_SNAPSHOT_VERSION, matches);
   return {
     snapshot_version: LOCAL_MATCHES_SNAPSHOT_VERSION,
@@ -201,11 +208,14 @@ function parseLocalMatchesWithDiagnostics(raw: string | null): LocalMatchesParse
     };
   }
 
-  const expectedChecksum = buildSnapshotChecksum(
-    parsedEnvelope.data.snapshot_version,
-    parsedEnvelope.data.matches
-  );
-  if (expectedChecksum !== parsedEnvelope.data.checksum) {
+  const { snapshot_version: version, checksum, matches } = parsedEnvelope.data;
+  // Earlier versions could write keys in another order, with a checksum that only matches the data
+  // exactly as stored. That data is intact, so accept it: the next save rewrites it in schema order.
+  const storedMatches = (payload as { matches: unknown }).matches;
+  if (
+    checksum !== buildSnapshotChecksum(version, matches) &&
+    checksum !== buildSnapshotChecksum(version, storedMatches)
+  ) {
     return {
       matches: [],
       failure: 'corrupted'
@@ -213,7 +223,7 @@ function parseLocalMatchesWithDiagnostics(raw: string | null): LocalMatchesParse
   }
 
   return {
-    matches: sortMatchesByUpdatedAt([...parsedEnvelope.data.matches]),
+    matches: sortMatchesByUpdatedAt([...matches]),
     failure: null
   };
 }
