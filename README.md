@@ -98,7 +98,7 @@ Implementation:
 
 ## Functional Flow
 
-1. Create match setup (`/`) with roster, optional seed, and profile.
+1. Create match setup (`/`) with roster and profile.
 2. Start match (creates match + `start`).
 3. Advance live simulation automatically.
 4. View narrative feed, participant state, and tension.

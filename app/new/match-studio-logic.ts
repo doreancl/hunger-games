@@ -22,7 +22,7 @@ export const DEFAULT_SURPRISE_LEVEL = 'normal' as const;
 export const EVENT_TYPE_LABEL: Record<EventType, string> = {
   combat: 'Combate',
   alliance: 'Alianza',
-  betrayal: 'Traicion',
+  betrayal: 'Traición',
   resource: 'Recursos',
   hazard: 'Peligro',
   surprise: 'Sorpresa'
@@ -31,8 +31,8 @@ export const EVENT_TYPE_LABEL: Record<EventType, string> = {
 const EVENT_ACTION: Record<EventType, string> = {
   combat: 'chocan en combate directo',
   alliance: 'sellan una alianza estrategica',
-  betrayal: 'rompen la confianza con una traicion',
-  resource: 'aseguran recursos criticos',
+  betrayal: 'rompen la confianza con una traición',
+  resource: 'aseguran recursos críticos',
   hazard: 'resisten una amenaza del entorno',
   surprise: 'quedan atrapados en un giro inesperado'
 };
@@ -177,10 +177,10 @@ export function phaseLabel(phase: CyclePhase | 'setup'): string {
   const labels: Record<CyclePhase | 'setup', string> = {
     setup: 'Setup',
     bloodbath: 'Bloodbath',
-    day: 'Dia',
+    day: 'Día',
     night: 'Noche',
     finale: 'Finale',
-    god_mode: 'Intervencion'
+    god_mode: 'Intervención'
   };
 
   return labels[phase];
@@ -242,8 +242,8 @@ export function feedFromSnapshot(snapshot: MatchSnapshot): FeedEvent[] {
       type: event.type,
       headline: event.narrative_text,
       impact: event.lethal
-        ? 'Impacto: evento letal en el ultimo intercambio.'
-        : 'Impacto: tension sube sin bajas directas.',
+        ? 'Impacto: evento letal en el último intercambio.'
+        : 'Impacto: tensión sube sin bajas directas.',
       character_ids: [],
       created_at: event.created_at
     }));
@@ -267,7 +267,7 @@ function summarizeActors(characterNames: string[]): string {
 
 function impactByType(type: EventType): string {
   if (type === 'alliance') {
-    return 'Impacto: cohesion tactica en aumento.';
+    return 'Impacto: cohesión táctica en aumento.';
   }
 
   if (type === 'betrayal') {
@@ -279,11 +279,11 @@ function impactByType(type: EventType): string {
   }
 
   if (type === 'hazard') {
-    return 'Impacto: presion ambiental sobre el roster.';
+    return 'Impacto: presión ambiental sobre el roster.';
   }
 
   if (type === 'surprise') {
-    return 'Impacto: la tension global cambia sin previo aviso.';
+    return 'Impacto: la tensión global cambia sin previo aviso.';
   }
 
   return 'Impacto: intercambio agresivo entre participantes.';
@@ -305,7 +305,7 @@ export function feedFromAdvance(
 
   const impact =
     eliminatedNames.length > 0
-      ? `Impacto: ${eliminatedNames.join(', ')} queda fuera de la simulacion.`
+      ? `Impacto: ${eliminatedNames.join(', ')} queda fuera de la simulación.`
       : impactByType(advance.event.type);
 
   return {
@@ -343,18 +343,18 @@ export function relationTone(score: number): string {
   }
 
   if (score >= 1) {
-    return 'Coordinacion estable';
+    return 'Coordinación estable';
   }
 
   if (score <= -3) {
-    return 'Rivalidad critica';
+    return 'Rivalidad crítica';
   }
 
   if (score <= -1) {
-    return 'Friccion activa';
+    return 'Fricción activa';
   }
 
-  return 'Relacion neutra';
+  return 'Relación neutra';
 }
 
 export type RelationToneKey = 'strongAlliance' | 'stable' | 'criticalRivalry' | 'friction' | 'neutral';

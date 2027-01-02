@@ -242,13 +242,15 @@ export function MobileComposer(props: MobileComposerProps) {
               {t.composer.fillRandom(roomForRandom)}
             </Button>
           ) : props.hasRosterChanges ? (
-            <ResetRosterButton
-              onReset={() => {
-                setEditingId(null);
-                setFieldText('');
-                props.onReset();
-              }}
-            />
+            <div className="-mr-2.5">
+              <ResetRosterButton
+                onReset={() => {
+                  setEditingId(null);
+                  setFieldText('');
+                  props.onReset();
+                }}
+              />
+            </div>
           ) : null}
         </div>
 

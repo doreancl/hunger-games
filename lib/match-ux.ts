@@ -12,10 +12,10 @@ export function phaseLabel(phase: LocalMatchSummary['cycle_phase']): string {
   const labels: Record<LocalMatchSummary['cycle_phase'], string> = {
     setup: 'Setup',
     bloodbath: 'Bloodbath',
-    day: 'Dia',
+    day: 'Día',
     night: 'Noche',
     finale: 'Finale',
-    god_mode: 'Intervencion'
+    god_mode: 'Intervención'
   };
 
   return labels[phase];
@@ -95,7 +95,7 @@ export function filterAndSortMatches(
         return true;
       }
 
-      const searchable = `${match.id} ${shortId(match.id)} ${match.settings.seed ?? ''}`.toLowerCase();
+      const searchable = `${match.id} ${shortId(match.id)}`.toLowerCase();
       return searchable.includes(normalizedSearch);
     })
     .sort((left, right) => {

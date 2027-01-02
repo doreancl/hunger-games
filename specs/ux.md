@@ -15,7 +15,7 @@ Runtime surfaces should read like a compact operations runbook: event type is a 
 - Header: one line at every width, aligned with the page content. The current section has an underline; on phones Help is an icon. New texts follow the page language.
 - Setup on phones: a dock fixed to the bottom, above the keyboard, holds the name field (accepts a pasted list) and `Iniciar`. There is no minimum: with 0 or 1 names the dock says how many random tributes will join. Over the maximum the button says how many to remove.
 - Setup on phones: choosing a saga adds all its movies, already checked, and keeps the names the person typed.
-- History: compact table with filters and `Reanudar`/`Resumen`, `Duplicar`, and `Eliminar` actions.
+- History: compact table (on phones, one block per match with its actions visible) with filters and `Reanudar`/`Resumen`, `Duplicar`, and `Eliminar` actions.
 - Runtime: feed first, icon-first controls, tension and state without taking more space than the narrative.
 - Final: winner, key moments, and elimination order.
 - Final: remove playback controls and make the terminal state explicit. The player should understand the match is over and only persistence/navigation actions remain.

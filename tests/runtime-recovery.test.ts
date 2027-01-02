@@ -17,7 +17,7 @@ describe('runtime recovery policy', () => {
 
   it('builds guided recovery message for lost session', () => {
     expect(recoveryMessageForAdvanceFailure('SESSION_LOST', 'abcd1234')).toContain(
-      'Sesion en vivo no disponible'
+      'Sesión en vivo no disponible'
     );
     expect(recoveryMessageForAdvanceFailure('SESSION_LOST', 'abcd1234')).toContain('abcd1234');
   });

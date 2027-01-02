@@ -7,7 +7,7 @@ const FRIENDS = ['Ana', 'Beto', 'Caro', 'Dani', 'Eli', 'Fede', 'Gabi', 'Hugo', '
 const tributes = (page: Page) => page.getByTestId('composer-tributes').getByRole('listitem');
 const nameInput = (page: Page) => page.getByRole('textbox', { name: /ombre del tributo/ });
 const count = (page: Page) => page.getByTestId('composer-count');
-const start = (page: Page) => page.getByRole('button', { name: 'Iniciar simulacion' });
+const start = (page: Page) => page.getByRole('button', { name: 'Iniciar simulación' });
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -227,4 +227,21 @@ test('MC-14 a start that fails keeps the names', async ({ page }) => {
   await failed;
   await expect(start(page)).toBeEnabled();
   await expect(tributes(page)).toHaveText(FRIENDS);
+});
+
+test('MC-15 the actions of a saved match are on screen in History', async ({ page }) => {
+  await nameInput(page).fill('Ana\nBeto\n');
+  await start(page).tap();
+  await expect(page).toHaveURL(/\/sessions\//, { timeout: 20000 });
+  await page.goto('/sessions');
+  const remove = page.getByRole('button', { name: 'Eliminar' });
+  await expect(remove).toBeVisible();
+  expect(
+    await remove.evaluate((button) => button.getBoundingClientRect().right <= window.innerWidth)
+  ).toBe(true);
+  expect(
+    await page
+      .locator('[data-slot="table-container"]')
+      .evaluate((element) => element.scrollWidth <= element.clientWidth)
+  ).toBe(true);
 });
